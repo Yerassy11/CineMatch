@@ -1,0 +1,87 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from .core.config import settings
+from .core.localization import MESSAGES, ApiError, select_language
+from .db.connection import Db, initialize
+from .routers import accounts, admin, auth, catalog
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    initialize()
+    yield
+
+
+app = FastAPI(
+    title="KinoLog API",
+    version="0.2.0",
+    lifespan=lifespan,
+    openapi_tags=[
+        {"name": "Catalog", "description": "Movies, genres, search and MP4 playback."},
+        {"name": "Authentication", "description": "Account registration and bearer sessions."},
+        {"name": "Profile and library", "description": "Profile, watchlist and playback history."},
+        {"name": "Administration", "description": "Bilingual catalog CRUD for administrators."},
+    ],
+)
+
+
+@app.middleware("http")
+async def language_headers(request: Request, call_next):
+    language = select_language(request)
+    request.state.language = language
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/api/v1/"):
+        response.headers["Content-Language"] = language
+        response.headers.add_vary_header("Accept-Language")
+        if path.startswith(("/api/v1/me", "/api/v1/auth", "/api/v1/admin")):
+            response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+origins = settings().cors_origins
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in origins.split(",") if origin.strip()],
+    allow_methods=["GET", "HEAD", "POST", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "Range"],
+    expose_headers=["Accept-Ranges", "Content-Range"],
+)
+
+
+def error_body(request: Request, code: str) -> dict:
+    return {"code": code, "message": MESSAGES[request.state.language][code]}
+
+
+@app.exception_handler(ApiError)
+async def api_error(request: Request, error: ApiError) -> JSONResponse:
+    return JSONResponse(error_body(request, error.code), status_code=error.status, headers=error.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
+    body = error_body(request, "invalid_request")
+    body["fields"] = [{"path": issue["loc"], "code": issue["type"]} for issue in error.errors()]
+    return JSONResponse(body, status_code=422)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, error: HTTPException) -> JSONResponse:
+    code = {404: "not_found", 405: "method_not_allowed"}.get(error.status_code, "request_failed")
+    return JSONResponse(error_body(request, code), status_code=error.status_code, headers=error.headers)
+
+
+@app.get("/api/v1/health", tags=["Health"])
+def health(db: Db) -> dict[str, str]:
+    db.execute("SELECT 1 FROM users LIMIT 1").fetchone()
+    return {"status": "ok"}
+
+
+for router in (catalog.router, auth.router, accounts.router, admin.router):
+    app.include_router(router, prefix="/api/v1")
