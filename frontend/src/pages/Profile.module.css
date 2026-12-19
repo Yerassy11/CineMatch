@@ -1,0 +1,141 @@
+.cover,
+.themes button {
+  --cover-color: #742743;
+  --cover-glow: #d44b77;
+}
+
+.cover[data-theme='night'] {
+  --cover-color: #243964;
+  --cover-glow: #576fc6;
+}
+
+.cover[data-theme='forest'] {
+  --cover-color: #24483f;
+  --cover-glow: #55a486;
+}
+
+.cover[data-theme='amber'] {
+  --cover-color: #673929;
+  --cover-glow: #c77a3e;
+}
+
+.cover {
+  position: relative;
+  display: grid;
+  gap: 28px;
+  padding: clamp(20px, 4vw, 52px);
+  border-radius: 24px;
+  border: 1px solid #ffffff19;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--cover-glow) 50%, transparent), transparent 65%),
+    linear-gradient(110deg, #212026, var(--cover-color));
+}
+
+.coverTools {
+  justify-self: end;
+}
+
+.identity,
+.coverBottom,
+.stats {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 36px);
+}
+
+.coverBottom {
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: clamp(68px, 12vw, 120px);
+  aspect-ratio: 1;
+  border-radius: 28%;
+  border: 1px solid #ffffff36;
+  background: #ffffff19;
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  font-weight: 700;
+}
+
+.name {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.name p,
+.comment {
+  white-space: pre-wrap;
+}
+
+.stats {
+  flex-wrap: wrap;
+}
+
+.stats a {
+  display: grid;
+  gap: 2px;
+}
+
+.stats strong {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.stats span {
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+.themes summary {
+  cursor: pointer;
+}
+
+.themes > div {
+  justify-content: end;
+  margin-top: 12px;
+}
+
+.themes button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--cover-glow);
+  border: 2px solid transparent;
+}
+
+.themes button[data-theme='night'] { --cover-glow: #576fc6; }
+.themes button[data-theme='forest'] { --cover-glow: #55a486; }
+.themes button[data-theme='amber'] { --cover-glow: #c77a3e; }
+
+.themes button[aria-pressed='true'] {
+  border-color: white;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid #ffffff18;
+  padding-bottom: 14px;
+}
+
+.suggestion .avatar {
+  width: 40px;
+  font-size: 1rem;
+}
+
+@media (max-width: 620px) {
+  .cover {
+    gap: 18px;
+  }
+
+  .identity {
+    align-items: flex-start;
+  }
+}

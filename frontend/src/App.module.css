@@ -1,0 +1,255 @@
+.shell {
+  display: grid;
+  grid-template-columns: 242px minmax(0, 1fr);
+}
+.side {
+  padding: 32px 18px;
+  background: #202024;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+}
+.brand,
+.side nav a,
+.premium,
+.header,
+.header form,
+.header summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.brand {
+  font-weight: 800;
+  font-size: 1.55rem;
+  letter-spacing: -0.055em;
+  margin-inline: 14px;
+}
+.brand svg {
+  color: #ef3767;
+  transform: rotate(-12deg);
+}
+.side nav a {
+  padding: 14px 16px;
+  border-radius: var(--pill);
+  color: var(--muted);
+  font-size: 0.94rem;
+  font-weight: 550;
+  margin-block: 4px;
+}
+.side svg {
+  flex: none;
+  width: 21px;
+}
+.side nav a:hover {
+  background: var(--surface);
+}
+.side nav a[aria-current] {
+  background: white;
+  color: var(--background);
+}
+.side nav small {
+  display: block;
+  margin: 32px 16px 10px;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+}
+.premium {
+  margin-top: auto;
+  padding: 20px 14px;
+  border-radius: 18px;
+  background: var(--burgundy);
+  font-weight: 700;
+}
+.premium small {
+  color: white;
+  font-weight: 400;
+  font-size: 0.73rem;
+}
+.header {
+  padding: 24px var(--gutter);
+  max-width: 1550px;
+  margin: auto;
+}
+.header form {
+  background: var(--surface);
+  padding: 0 18px;
+  height: 46px;
+  flex: 1;
+  min-width: 0;
+  max-width: 570px;
+  margin-right: auto;
+  border-radius: 50px;
+  color: var(--muted);
+}
+.header form:focus-within {
+  outline: 2px solid white;
+}
+.header input {
+  outline: none;
+  border: none;
+  background: transparent;
+  color: white;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.header input::placeholder {
+  color: var(--muted);
+}
+.header details {
+  position: relative;
+}
+.header summary {
+  cursor: pointer;
+  padding: 10px;
+  background: var(--surface);
+  border-radius: 40px;
+}
+.header summary span {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header section {
+  display: grid;
+  position: absolute;
+  top: 110%;
+  right: 0;
+  z-index: 3;
+  min-width: 180px;
+  background: var(--surface);
+  border: 1px solid var(--gray);
+  border-radius: 16px;
+  padding: 10px;
+}
+.header section > * {
+  padding: 10px;
+  text-align: left;
+}
+.header section > *:hover {
+  background: var(--gray);
+}
+.auth {
+  max-width: 520px;
+  padding: 7vh 18px;
+}
+.auth > div {
+  justify-content: space-between;
+}
+@media (max-width: 1050px) {
+  .shell {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .side {
+    padding: 24px 10px;
+    align-items: center;
+  }
+  .side span,
+  .side nav small {
+    display: none;
+  }
+  .side nav a,
+  .premium {
+    justify-content: center;
+    padding: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .shell {
+    display: block;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .side {
+    position: fixed;
+    inset: auto 0 0;
+    height: auto;
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+    z-index: 5;
+    border-top: 1px solid var(--gray);
+  }
+  .side nav {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+  }
+  .side nav a {
+    padding: 10px;
+    margin: 0;
+  }
+  .side .brand,
+  .premium,
+  .header summary span {
+    display: none;
+  }
+  .header {
+    padding-block: 14px;
+    gap: 8px;
+  }
+  .header form {
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .header > a {
+    padding-inline: 14px;
+  }
+}
+.mobilePlan,
+.mobileBrand {
+  display: none;
+}
+@media (max-width: 700px) {
+  .mobilePlan {
+    display: flex;
+  }
+  .mobileBrand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    flex-basis: 100%;
+  }
+  .mobileBrand svg {
+    color: #ef3767;
+  }
+  .header {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .header form {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .mobileBrand {
+    flex-basis: auto;
+    margin-right: auto;
+  }
+}
+@media (max-width: 395px) {
+  .mobileBrand {
+    flex-basis: 100%;
+  }
+  .mobilePlan {
+    margin-right: auto;
+  }
+}
+
+.withFooter {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.withFooter > main {
+  margin-block: 0;
+}
+.withFooter > .header {
+  width: 100%;
+}

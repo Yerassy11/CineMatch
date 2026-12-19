@@ -1,0 +1,54 @@
+.button,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space);
+  border-radius: var(--pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.button {
+  min-height: 44px;
+  padding: 0 20px;
+}
+.primary {
+  background: var(--text);
+  color: var(--background);
+}
+.primary:hover:not(:disabled) {
+  background: #e6e6eb;
+}
+.accent {
+  background: var(--raspberry);
+}
+.accent:hover:not(:disabled) {
+  background: var(--accent);
+}
+.icon {
+  width: 44px;
+  padding: 0;
+  background: transparent;
+}
+.icon:hover:not(:disabled) {
+  background: var(--surface);
+}
+.badge {
+  padding: 5px 14px;
+  background: var(--burgundy);
+}
+.field {
+  display: grid;
+  gap: var(--space);
+}
+.input {
+  min-height: 46px;
+  width: 100%;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--gray);
+  border-radius: var(--radius);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--accent);
+}
