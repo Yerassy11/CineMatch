@@ -7,6 +7,9 @@ from ..models.common import LANGUAGES, Language
 
 MESSAGES = {
     "en": {
+        "avatar_invalid": "Choose a valid JPG, PNG, or WebP image.",
+        "avatar_not_found": "Avatar not found.",
+        "avatar_too_large": "The avatar must be at most 3 MB and 12 megapixels.",
         "poster_not_found": "Poster file not found.",
         "user_not_found": "User not found.",
         "friend_request_not_found": "Friend request not found.",
@@ -37,6 +40,9 @@ MESSAGES = {
         "request_failed": "The request could not be completed.",
     },
     "ru": {
+        "avatar_invalid": "Выбери изображение в формате JPG, PNG или WebP.",
+        "avatar_not_found": "Аватар не найден.",
+        "avatar_too_large": "Аватар должен занимать не больше 3 МБ и 12 мегапикселей.",
         "poster_not_found": "Файл обложки не найден.",
         "user_not_found": "Пользователь не найден.",
         "friend_request_not_found": "Заявка в друзья не найдена.",
@@ -67,6 +73,9 @@ MESSAGES = {
         "request_failed": "Не удалось выполнить запрос.",
     },
     "kk": {
+        "avatar_invalid": "JPG, PNG немесе WebP пішіміндегі суретті таңда.",
+        "avatar_not_found": "Аватар табылмады.",
+        "avatar_too_large": "Аватардың көлемі 3 МБ және 12 мегапиксельден аспауға тиіс.",
         "poster_not_found": "Мұқаба файлы табылмады.",
         "user_not_found": "Пайдаланушы табылмады.",
         "friend_request_not_found": "Достық өтінімі табылмады.",

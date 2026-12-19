@@ -1,10 +1,14 @@
 from typing import Literal
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, Response
+from starlette.concurrency import run_in_threadpool
 
+from ..core.avatar import MAX_AVATAR_BYTES, normalize_avatar
 from ..core.localization import ApiError, Locale
 from ..core.security import CurrentUser
-from ..db.connection import Db
+from ..db.connection import Db, Pool
+from ..models.accounts import Profile
 from ..models.profile import FeedbackEntry, FeedbackInput, MovieComment, ProfileOverview, SharedProfile
 from ..services.catalog import MOVIE_SELECT, movie_summary
 from .parameters import Offset, PageSize, PathId
@@ -15,11 +19,54 @@ router = APIRouter(tags=["Profile and library"])
 
 @router.get("/profiles/{user_id}")
 async def public_profile(user_id: PathId, db: Db) -> SharedProfile:
-    cursor = await db.execute("SELECT id, display_name, bio, theme FROM users WHERE id = %s", (user_id,))
+    cursor = await db.execute("SELECT id, display_name, bio, theme, avatar_version FROM users WHERE id = %s", (user_id,))
     row = await cursor.fetchone()
     if row is None:
         raise ApiError(404, "user_not_found")
     return SharedProfile.model_validate(row)
+
+
+@router.get("/profiles/{user_id}/avatar/{version}", response_class=Response)
+async def avatar(user_id: PathId, version: UUID, db: Db) -> Response:
+    cursor = await db.execute(
+        "SELECT avatar FROM users WHERE id = %s AND avatar_version = %s", (user_id, version),
+    )
+    row = await cursor.fetchone()
+    if row is None or row["avatar"] is None:
+        raise ApiError(404, "avatar_not_found")
+    return Response(row["avatar"], media_type="image/jpeg", headers={
+        "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.put("/me/avatar")
+async def upload_avatar(request: Request, user: CurrentUser, pool: Pool) -> Profile:
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > MAX_AVATAR_BYTES:
+            raise ApiError(413, "avatar_too_large")
+        data.extend(chunk)
+    image = await run_in_threadpool(normalize_avatar, data)
+    async with pool.connection() as db:
+        cursor = await db.execute(
+            """UPDATE users SET avatar = %s, avatar_version = %s WHERE id = %s
+            RETURNING id, email, display_name, language, role, bio, theme, avatar_version""",
+            (image, uuid4(), user["id"]),
+        )
+        row = await cursor.fetchone()
+    return Profile.model_validate(row)
+
+
+@router.delete("/me/avatar")
+async def delete_avatar(user: CurrentUser, db: Db) -> Profile:
+    cursor = await db.execute(
+        """UPDATE users SET avatar = NULL, avatar_version = NULL WHERE id = %s
+        RETURNING id, email, display_name, language, role, bio, theme, avatar_version""",
+        (user["id"],),
+    )
+    row = await cursor.fetchone()
+    await db.commit()
+    return Profile.model_validate(row)
 
 
 @router.get("/me/profile-overview")

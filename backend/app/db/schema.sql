@@ -110,6 +110,8 @@ ALTER TABLE movies ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'movie'
     CHECK (kind IN ('movie', 'series'));
 ALTER TABLE movies ADD COLUMN IF NOT EXISTS poster_filename TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '' CHECK (char_length(bio) <= 240);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar BYTEA;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_version UUID;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS theme TEXT NOT NULL DEFAULT 'wine'
     CHECK (theme IN ('wine', 'night', 'forest', 'amber'));
 CREATE TABLE IF NOT EXISTS movie_feedback (

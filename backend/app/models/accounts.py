@@ -1,6 +1,7 @@
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, computed_field
 
 from .common import Input, Language, ShortText
 
@@ -27,7 +28,19 @@ class ProfileUpdate(Input):
     theme: ProfileTheme | None = None
 
 
-class Profile(BaseModel):
+class ProfileAppearance(BaseModel):
+    id: int
+    avatar_version: UUID | None = Field(default=None, exclude=True)
+
+    @computed_field
+    @property
+    def avatar_url(self) -> str | None:
+        if self.avatar_version is not None:
+            return f"/api/v1/profiles/{self.id}/avatar/{self.avatar_version}"
+        return None
+
+
+class Profile(ProfileAppearance):
     id: int
     email: EmailStr
     display_name: str

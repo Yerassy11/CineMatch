@@ -3,13 +3,13 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from .accounts import ProfileTheme
+from .accounts import ProfileAppearance, ProfileTheme
 from .catalog import MovieSummary
 from .common import Input
 from .friends import PublicUser
 
 
-class SharedProfile(PublicUser):
+class SharedProfile(PublicUser, ProfileAppearance):
     bio: str
     theme: ProfileTheme
 

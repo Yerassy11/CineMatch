@@ -28,7 +28,7 @@ async def update_profile(data: ProfileUpdate, user: CurrentUser, db: Db) -> Prof
     row = await (await db.execute(
         """UPDATE users SET display_name = %s, language = %s,
             bio = COALESCE(%s, bio), theme = COALESCE(%s, theme)
-        WHERE id = %s RETURNING id, email, display_name, language, role, bio, theme""",
+        WHERE id = %s RETURNING id, email, display_name, language, role, bio, theme, avatar_version""",
         (data.display_name, data.language, data.bio, data.theme, user["id"]),
     )).fetchone()
     await db.commit()
