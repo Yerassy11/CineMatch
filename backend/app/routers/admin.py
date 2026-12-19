@@ -5,7 +5,7 @@ from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from starlette.concurrency import run_in_threadpool
 
 from ..core.localization import ApiError
-from ..core.media import find_media
+from ..core.media import find_media, find_poster
 from ..core.security import require_admin
 from ..db.connection import Db
 from ..models.catalog import AdminClip, AdminGenre, AdminMovie, ClipInput, GenreInput, MovieInput
@@ -113,6 +113,8 @@ async def get_movie(movie_id: PathId, db: Db) -> dict:
 
 @router.post("/movies", response_model=AdminMovie, status_code=201)
 async def create_movie(data: MovieInput, db: Db) -> dict:
+    if data.poster_filename:
+        await run_in_threadpool(find_poster, data.poster_filename)
     saved = await write_record(db, "movies", data)
     await db.commit()
     return saved
@@ -120,6 +122,8 @@ async def create_movie(data: MovieInput, db: Db) -> dict:
 
 @router.put("/movies/{movie_id}", response_model=AdminMovie)
 async def update_movie(movie_id: PathId, data: MovieInput, db: Db) -> dict:
+    if data.poster_filename:
+        await run_in_threadpool(find_poster, data.poster_filename)
     saved = await write_record(db, "movies", data, movie_id)
     await db.commit()
     return saved

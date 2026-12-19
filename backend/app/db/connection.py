@@ -26,7 +26,7 @@ def connect() -> Iterator[psycopg.Connection[DictRow]]:
 
 
 def initialize() -> None:
-    settings().media_dir.mkdir(parents=True, exist_ok=True)
+    (settings().media_dir / "posters").mkdir(parents=True, exist_ok=True)
     schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
     with connect() as db:
         if db.info.server_version < 170000 or db.info.parameter_status("server_encoding") != "UTF8":

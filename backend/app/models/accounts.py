@@ -1,8 +1,12 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from .common import Input, Language, ShortText
+
+
+ProfileTheme = Literal["wine", "night", "forest", "amber"]
+BioText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=240, pattern=r"^[^\x00]*$")]
 
 
 class Credentials(Input):
@@ -19,6 +23,8 @@ class Register(Credentials):
 class ProfileUpdate(Input):
     display_name: ShortText
     language: Language
+    bio: BioText | None = None
+    theme: ProfileTheme | None = None
 
 
 class Profile(BaseModel):
@@ -27,6 +33,8 @@ class Profile(BaseModel):
     display_name: str
     language: Language
     role: Literal["user", "admin"]
+    bio: str = ""
+    theme: ProfileTheme = "wine"
 
 
 class SessionToken(BaseModel):

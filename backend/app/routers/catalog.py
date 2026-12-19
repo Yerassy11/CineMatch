@@ -6,10 +6,10 @@ from psycopg.rows import DictRow
 from starlette.concurrency import run_in_threadpool
 
 from ..core.localization import ApiError, Locale
-from ..core.media import find_media
+from ..core.media import POSTER_TYPES, find_media, find_poster
 from ..core.security import OptionalUser
 from ..db.connection import Db, Pool
-from ..models.catalog import ClipSummary, GenreSummary, MovieDetail, MovieSummary, SearchResults
+from ..models.catalog import CatalogKind, ClipSummary, GenreSummary, MovieDetail, MovieSummary, SearchResults
 from ..models.common import LANGUAGES, MAX_DB_INTEGER
 from ..services.catalog import MOVIE_SELECT, clip_summary, localized, movie_summary
 from ..services.subscriptions import premium_expiration
@@ -28,13 +28,19 @@ async def genres(db: Db, lang: Locale) -> list[GenreSummary]:
 @router.get("/movies")
 async def movies(
     db: Db, lang: Locale, genre_id: Annotated[int | None, Query(gt=0, le=MAX_DB_INTEGER)] = None,
-    limit: PageSize = 24, offset: Offset = 0,
+    limit: PageSize = 24, offset: Offset = 0, kind: CatalogKind | None = None,
 ) -> list[MovieSummary]:
     query = MOVIE_SELECT
+    filters = []
     params = []
     if genre_id is not None:
-        query += " WHERE movies.genre_id = %s"
+        filters.append("movies.genre_id = %s")
         params.append(genre_id)
+    if kind is not None:
+        filters.append("movies.kind = %s")
+        params.append(kind)
+    if filters:
+        query += " WHERE " + " AND ".join(filters)
     query += " ORDER BY movies.release_year DESC, movies.id DESC LIMIT %s OFFSET %s"
     rows = await db.execute(query, (*params, limit, offset))
     return [movie_summary(row, lang) async for row in rows]
@@ -47,6 +53,17 @@ async def movie(movie_id: PathId, db: Db, lang: Locale) -> MovieDetail:
         raise ApiError(404, "movie_not_found")
     clips = await db.execute("SELECT * FROM clips WHERE movie_id = %s ORDER BY id", (movie_id,))
     return MovieDetail(**movie_summary(row, lang).model_dump(), clips=[clip_summary(c, lang) async for c in clips])
+
+
+@router.get("/movies/{movie_id}/poster", response_class=FileResponse)
+async def poster(movie_id: PathId, pool: Pool) -> FileResponse:
+    async with pool.connection() as db:
+        cursor = await db.execute("SELECT poster_filename FROM movies WHERE id = %s", (movie_id,))
+        row = await cursor.fetchone()
+    if row is None or not row["poster_filename"]:
+        raise ApiError(404, "poster_not_found")
+    path = await run_in_threadpool(find_poster, row["poster_filename"])
+    return FileResponse(path, media_type=POSTER_TYPES[path.suffix], headers={"X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/clips/{clip_id}")

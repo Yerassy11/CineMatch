@@ -55,7 +55,8 @@ async def optional_user(
         return None
     async with pool.connection() as db:
         return await (await db.execute(
-            """SELECT users.id, users.email, users.display_name, users.language, users.role, sessions.token_hash
+            """SELECT users.id, users.email, users.display_name, users.language, users.role,
+                users.bio, users.theme, sessions.token_hash
             FROM sessions JOIN users ON users.id = sessions.user_id
             WHERE sessions.token_hash = %s AND sessions.expires_at > %s""",
             (token_digest(credentials.credentials), int(time.time())),

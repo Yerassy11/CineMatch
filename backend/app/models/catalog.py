@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -7,6 +7,10 @@ from .common import Description, Input, RecordId, ShortText
 
 MediaFilename = Annotated[
     str, StringConstraints(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*\.mp4$")
+]
+CatalogKind = Literal["movie", "series"]
+PosterFilename = Annotated[
+    str, StringConstraints(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*\.(jpg|jpeg|png|webp)$")
 ]
 
 
@@ -17,6 +21,8 @@ class GenreInput(Input):
 
 
 class MovieInput(Input):
+    kind: CatalogKind = "movie"
+    poster_filename: PosterFilename | None = None
     title_en: ShortText
     title_ru: ShortText
     description_en: Description
@@ -55,6 +61,8 @@ class GenreSummary(BaseModel):
 
 
 class MovieSummary(BaseModel):
+    kind: CatalogKind
+    poster_url: str | None = None
     id: int
     title: str
     description: str

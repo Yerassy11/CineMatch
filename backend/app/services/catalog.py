@@ -16,6 +16,7 @@ def localized(row: DictRow, field: str, lang: Language) -> str:
 
 def movie_summary(row: DictRow, lang: Language) -> MovieSummary:
     return MovieSummary(
+        kind=row["kind"], poster_url=f"/api/v1/movies/{row['id']}/poster" if row["poster_filename"] else None,
         id=row["id"], title=localized(row, "title", lang), description=localized(row, "description", lang),
         release_year=row["release_year"],
         genre=GenreSummary(id=row["genre_id"], name=localized(row, "genre", lang)),

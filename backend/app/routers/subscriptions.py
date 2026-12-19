@@ -1,42 +1,53 @@
+from uuid import UUID
+
 from fastapi import APIRouter
 
+from ..core.localization import Locale
 from ..core.security import CurrentUser
 from ..db.connection import Db
-from ..models.subscriptions import Subscription, SubscriptionPlan
-from ..services.subscriptions import PREMIUM_DURATION_DAYS, premium_expiration
+from ..models.subscriptions import Checkout, CheckoutRequest, Subscription, SubscriptionPlan
+from ..services.subscriptions import (
+    active_subscription, cancel_checkout, checkout_response, confirm_checkout, get_checkout,
+    start_checkout, subscription_plans,
+)
 
 
 router = APIRouter(tags=["Subscriptions"])
 
 
 @router.get("/subscriptions/plans")
-async def plans() -> list[SubscriptionPlan]:
-    return [
-        SubscriptionPlan(code="free", duration_days=None),
-        SubscriptionPlan(code="premium", duration_days=PREMIUM_DURATION_DAYS),
-    ]
+async def plans(lang: Locale) -> list[SubscriptionPlan]:
+    return subscription_plans(lang)
 
 
 @router.get("/me/subscription")
 async def subscription(user: CurrentUser, db: Db) -> Subscription:
-    expires_at = await premium_expiration(db, user["id"])
-    return Subscription(plan="premium", expires_at=expires_at) if expires_at else Subscription(plan="free")
+    return await active_subscription(db, user["id"])
 
 
-@router.put("/me/subscription")
-async def activate_subscription(user: CurrentUser, db: Db) -> Subscription:
-    row = await (await db.execute(
-        """INSERT INTO subscriptions (user_id, active_until)
-        VALUES (%s, CURRENT_TIMESTAMP + make_interval(days => %s))
-        ON CONFLICT (user_id) DO UPDATE SET active_until = CASE
-            WHEN subscriptions.active_until > CURRENT_TIMESTAMP THEN subscriptions.active_until
-            ELSE excluded.active_until
-        END
-        RETURNING active_until""",
-        (user["id"], PREMIUM_DURATION_DAYS),
-    )).fetchone()
-    await db.commit()
-    return Subscription(plan="premium", expires_at=row["active_until"])
+@router.put("/me/subscription", deprecated=True)
+async def start_monthly_checkout(user: CurrentUser, db: Db) -> Checkout:
+    return await start_checkout(db, user["id"], "premium")
+
+
+@router.post("/me/subscription/checkouts")
+async def create_checkout(data: CheckoutRequest, user: CurrentUser, db: Db) -> Checkout:
+    return await start_checkout(db, user["id"], data.plan_code)
+
+
+@router.get("/me/subscription/checkouts/{checkout_id}")
+async def payment_details(checkout_id: UUID, user: CurrentUser, db: Db) -> Checkout:
+    return checkout_response(await get_checkout(db, user["id"], checkout_id))
+
+
+@router.post("/me/subscription/checkouts/{checkout_id}/confirm")
+async def confirm_payment(checkout_id: UUID, user: CurrentUser, db: Db) -> Checkout:
+    return await confirm_checkout(db, user["id"], checkout_id)
+
+
+@router.post("/me/subscription/checkouts/{checkout_id}/cancel")
+async def cancel_payment(checkout_id: UUID, user: CurrentUser, db: Db) -> Checkout:
+    return await cancel_checkout(db, user["id"], checkout_id)
 
 
 @router.delete("/me/subscription")

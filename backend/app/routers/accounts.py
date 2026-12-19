@@ -26,9 +26,10 @@ async def profile(user: CurrentUser) -> Profile:
 @router.put("")
 async def update_profile(data: ProfileUpdate, user: CurrentUser, db: Db) -> Profile:
     row = await (await db.execute(
-        """UPDATE users SET display_name = %s, language = %s WHERE id = %s
-        RETURNING id, email, display_name, language, role""",
-        (data.display_name, data.language, user["id"]),
+        """UPDATE users SET display_name = %s, language = %s,
+            bio = COALESCE(%s, bio), theme = COALESCE(%s, theme)
+        WHERE id = %s RETURNING id, email, display_name, language, role, bio, theme""",
+        (data.display_name, data.language, data.bio, data.theme, user["id"]),
     )).fetchone()
     await db.commit()
     return Profile.model_validate(row)
