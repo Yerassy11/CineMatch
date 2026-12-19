@@ -82,6 +82,8 @@
   "maximum": "Ең үлкен мәні {{value}}",
   "optional": "міндетті емес",
   "errors": {
+    "avatar_invalid": "JPG, PNG немесе WebP пішіміндегі суретті таңда.",
+    "avatar_too_large": "Аватардың көлемі 3 МБ және 12 мегапиксельден аспауға тиіс.",
     "poster_not_found": "Мұқаба файлы табылмады.",
     "checkout_not_found": "Төлем сессиясы табылмады.",
     "checkout_closed": "Бұл төлем сессиясы жабылған.",
@@ -156,6 +158,10 @@
   "posterFilename": "Мұқаба файлының атауы",
   "posterFiles": "JPG, PNG немесе WebP файлын медиа бумасындағы posters бумасына салып, файл атауын енгіз.",
   "profilePage": {
+    "avatar": "Аватар",
+    "chooseAvatar": "Суретті таңдау",
+    "saveAvatar": "Аватарды сақтау",
+    "removeAvatar": "Аватарды жою",
     "share": "Бөлісу",
     "copied": "Сілтеме көшірілді",
     "shareLink": "Профильге сілтеме",

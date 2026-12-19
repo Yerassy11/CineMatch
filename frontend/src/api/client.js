@@ -19,6 +19,7 @@ export async function request(
     lang = i18n.resolvedLanguage,
     token,
     body,
+    file,
     signal,
   } = {},
 ) {
@@ -28,7 +29,8 @@ export async function request(
   }
   const headers = { Accept: binary ? 'video/mp4' : 'application/json' }
   if (token) headers.Authorization = 'Bearer ' + token
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (file) headers['Content-Type'] = file.type || 'application/octet-stream'
+  else if (body !== undefined) headers['Content-Type'] = 'application/json'
 
   const response = await fetch(
     '/api/v1/' + path.replace(/^\/+/, '') + '?' + query,
@@ -36,7 +38,7 @@ export async function request(
       method,
       headers,
       signal,
-      body: JSON.stringify(body),
+      body: file ?? JSON.stringify(body),
     },
   )
   if (response.status === 204) return undefined

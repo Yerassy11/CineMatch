@@ -80,6 +80,8 @@
   "minimum": "Minimum: {{value}}",
   "maximum": "Maximum: {{value}}",
   "errors": {
+    "avatar_invalid": "Choose a valid JPG, PNG, or WebP image.",
+    "avatar_too_large": "The avatar must be at most 3 MB and 12 megapixels.",
     "poster_not_found": "Poster file not found.",
     "checkout_not_found": "Payment session not found.",
     "checkout_closed": "This payment session has already been closed.",
@@ -156,6 +158,10 @@
   "posterFilename": "Cover filename",
   "posterFiles": "Put a JPG, PNG or WebP in the posters folder under the media directory and enter its filename.",
   "profilePage": {
+    "avatar": "Avatar",
+    "chooseAvatar": "Choose an image",
+    "saveAvatar": "Save avatar",
+    "removeAvatar": "Remove avatar",
     "share": "Share",
     "copied": "Link copied",
     "shareLink": "Profile link",

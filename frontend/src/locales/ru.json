@@ -80,6 +80,8 @@
   "minimum": "Минимум {{value}}",
   "maximum": "Максимум {{value}}",
   "errors": {
+    "avatar_invalid": "Выбери изображение в формате JPG, PNG или WebP.",
+    "avatar_too_large": "Аватар должен занимать не больше 3 МБ и 12 мегапикселей.",
     "poster_not_found": "Файл обложки не найден.",
     "checkout_not_found": "Сессия оплаты не найдена.",
     "checkout_closed": "Эта сессия оплаты уже закрыта.",
@@ -156,6 +158,10 @@
   "posterFilename": "Имя файла обложки",
   "posterFiles": "Положи JPG, PNG или WebP в папку медиа / posters и укажи имя файла.",
   "profilePage": {
+    "avatar": "Аватар",
+    "chooseAvatar": "Выбрать изображение",
+    "saveAvatar": "Сохранить аватар",
+    "removeAvatar": "Удалить аватар",
     "share": "Поделиться",
     "copied": "Ссылка скопирована",
     "shareLink": "Ссылка на профиль",
