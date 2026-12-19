@@ -2,29 +2,29 @@ import json
 import logging
 import re
 
-from openai import APIError, APITimeoutError, OpenAI, RateLimitError
-from psycopg import Connection
-from psycopg.rows import DictRow
+from openai import APIError, APITimeoutError, AsyncOpenAI, RateLimitError
 from pydantic import ValidationError
 
+from ..db.connection import AsyncDb
 from ..core.config import settings
 from ..core.localization import ApiError
 from ..models.assistant import AssistantReply
 from ..models.common import Language
-from .catalog import MOVIE_SELECT
+from .catalog import MOVIE_SELECT, localized
 
 
 logger = logging.getLogger(__name__)
 
 
-def catalog_candidates(db: Connection[DictRow], message: str, lang: Language) -> list[dict]:
+async def catalog_candidates(db: AsyncDb, message: str, lang: Language) -> list[dict]:
     terms = list(dict.fromkeys(re.findall(r"[^\W_]{4,}", message.lower())))[:16]
-    rows = db.execute(
+    rows = await db.execute(
         MOVIE_SELECT + """
         ORDER BY (
             SELECT count(*) FROM unnest(%s::text[]) AS keyword(term)
-            WHERE strpos(lower(concat_ws(' ', movies.title_ru, movies.title_en,
-                movies.description_ru, movies.description_en, genres.name_ru, genres.name_en)
+            WHERE strpos(lower(concat_ws(' ', movies.title_ru, movies.title_en, movies.title_kk,
+                movies.description_ru, movies.description_en, movies.description_kk,
+                genres.name_ru, genres.name_en, genres.name_kk)
                 COLLATE pg_c_utf8), keyword.term) > 0
         ) DESC, movies.release_year DESC, movies.id DESC
         LIMIT 12
@@ -32,21 +32,18 @@ def catalog_candidates(db: Connection[DictRow], message: str, lang: Language) ->
         (terms,),
     )
     return [
-        {"id": row["id"], "title": row[f"title_{lang}"],
-         "genre": row[f"genre_{lang}"], "description": row[f"description_{lang}"]}
-        for row in rows
+        {"id": row["id"], "title": localized(row, "title", lang),
+         "genre": localized(row, "genre", lang), "description": localized(row, "description", lang)}
+        async for row in rows
     ]
 
 
-def recommend(message: str, lang: Language, candidates: list[dict]) -> AssistantReply:
+async def recommend(message: str, lang: Language, candidates: list[dict], api_key: str) -> AssistantReply:
     config = settings()
-    key = config.openai_api_key.get_secret_value().strip() if config.openai_api_key else ""
-    if not key:
-        raise ApiError(503, "assistant_not_configured")
-    language = "Russian" if lang == "ru" else "English"
+    language = {"en": "English", "ru": "Russian", "kk": "Kazakh"}[lang]
     try:
-        with OpenAI(api_key=key, timeout=20.0, max_retries=0) as client:
-            response = client.responses.parse(
+        async with AsyncOpenAI(api_key=api_key, timeout=20.0, max_retries=0) as client:
+            response = await client.responses.parse(
                 model=config.openai_model,
                 instructions=(
                     f"You help KinoLog viewers choose a movie. Answer in {language}. "

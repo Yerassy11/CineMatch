@@ -4,18 +4,24 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from psycopg_pool import PoolTimeout
 from starlette.exceptions import HTTPException
+from starlette.concurrency import run_in_threadpool
 
 from .core.config import settings
 from .core.localization import MESSAGES, ApiError, select_language
-from .db.connection import Db, initialize
+from .db.connection import Db, connection_pool, initialize
 from .routers import accounts, admin, assistant, auth, catalog, subscriptions
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    initialize()
-    yield
+    await run_in_threadpool(initialize)
+    pool = connection_pool()
+    async with pool:
+        await pool.wait(timeout=5)
+        app.state.db_pool = pool
+        yield
 
 
 app = FastAPI(
@@ -53,7 +59,7 @@ app.add_middleware(
     allow_origins=[origin.strip() for origin in origins.split(",") if origin.strip()],
     allow_methods=["GET", "HEAD", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "Range"],
-    expose_headers=["Accept-Ranges", "Content-Range"],
+    expose_headers=["Accept-Ranges", "Content-Range", "Retry-After"],
 )
 
 
@@ -64,6 +70,11 @@ def error_body(request: Request, code: str) -> dict:
 @app.exception_handler(ApiError)
 async def api_error(request: Request, error: ApiError) -> JSONResponse:
     return JSONResponse(error_body(request, error.code), status_code=error.status, headers=error.headers)
+
+
+@app.exception_handler(PoolTimeout)
+async def database_busy(request: Request, error: PoolTimeout) -> JSONResponse:
+    return JSONResponse(error_body(request, "database_busy"), status_code=503, headers={"Retry-After": "1"})
 
 
 @app.exception_handler(RequestValidationError)
@@ -80,8 +91,8 @@ async def http_error(request: Request, error: HTTPException) -> JSONResponse:
 
 
 @app.get("/api/v1/health", tags=["Health"])
-def health(db: Db) -> dict[str, str]:
-    db.execute("SELECT 1 FROM users LIMIT 1").fetchone()
+async def health(db: Db) -> dict[str, str]:
+    await (await db.execute("SELECT 1 FROM users LIMIT 1")).fetchone()
     return {"status": "ok"}
 
 

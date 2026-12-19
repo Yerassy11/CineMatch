@@ -5,23 +5,27 @@ from ..models.common import Language
 
 
 MOVIE_SELECT = """
-    SELECT movies.*, genres.name_en AS genre_en, genres.name_ru AS genre_ru
+    SELECT movies.*, genres.name_en AS genre_en, genres.name_ru AS genre_ru, genres.name_kk AS genre_kk
     FROM movies JOIN genres ON movies.genre_id = genres.id
 """
 
 
+def localized(row: DictRow, field: str, lang: Language) -> str:
+    return row[f"{field}_{lang}"] or row[f"{field}_ru"]
+
+
 def movie_summary(row: DictRow, lang: Language) -> MovieSummary:
     return MovieSummary(
-        id=row["id"], title=row[f"title_{lang}"], description=row[f"description_{lang}"],
+        id=row["id"], title=localized(row, "title", lang), description=localized(row, "description", lang),
         release_year=row["release_year"],
-        genre=GenreSummary(id=row["genre_id"], name=row[f"genre_{lang}"]),
+        genre=GenreSummary(id=row["genre_id"], name=localized(row, "genre", lang)),
     )
 
 
 def clip_summary(row: DictRow, lang: Language) -> ClipSummary:
     return ClipSummary(
         premium_only=row["premium_only"],
-        id=row["id"], movie_id=row["movie_id"], title=row[f"title_{lang}"],
+        id=row["id"], movie_id=row["movie_id"], title=localized(row, "title", lang),
         duration_seconds=row["duration_seconds"],
         stream_url=f"/api/v1/clips/{row['id']}/stream",
     )

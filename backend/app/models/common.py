@@ -1,9 +1,10 @@
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
-Language = Literal["en", "ru"]
+Language = Literal["en", "ru", "kk"]
+LANGUAGES: tuple[Language, ...] = get_args(Language)
 MAX_DB_INTEGER = (1 << 63) - 1
 RecordId = Annotated[int, Field(gt=0, le=MAX_DB_INTEGER)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\x00]+$")]

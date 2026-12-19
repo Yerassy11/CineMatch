@@ -13,6 +13,7 @@ MediaFilename = Annotated[
 class GenreInput(Input):
     name_en: ShortText
     name_ru: ShortText
+    name_kk: ShortText | None = None
 
 
 class MovieInput(Input):
@@ -20,6 +21,8 @@ class MovieInput(Input):
     title_ru: ShortText
     description_en: Description
     description_ru: Description
+    title_kk: ShortText | None = None
+    description_kk: Description | None = None
     release_year: Annotated[int, Field(ge=1888, le=2100)]
     genre_id: RecordId
 
@@ -29,6 +32,7 @@ class ClipInput(Input):
     movie_id: RecordId
     title_en: ShortText
     title_ru: ShortText
+    title_kk: ShortText | None = None
     filename: MediaFilename
     duration_seconds: Annotated[int, Field(ge=1, le=180)]
 

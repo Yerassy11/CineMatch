@@ -2,16 +2,18 @@ from typing import Annotated
 
 from fastapi import Depends, Query, Request
 
-from ..models.common import Language
+from ..models.common import LANGUAGES, Language
 
 
 MESSAGES = {
     "en": {
+        "database_busy": "The database is busy. Try again shortly.",
         "assistant_not_configured": "The assistant has not been configured.",
         "assistant_unavailable": "The assistant is temporarily unavailable.",
         "premium_required": "Activate Premium to watch this clip.",
         "authentication_required": "Sign in to continue.",
         "invalid_credentials": "The email or password is incorrect.",
+        "rate_limited": "Too many requests. Try again later.",
         "admin_required": "Administrator access is required.",
         "email_in_use": "This email is already registered.",
         "genre_in_use": "Move the movies to another genre before deleting this genre.",
@@ -27,11 +29,13 @@ MESSAGES = {
         "request_failed": "The request could not be completed.",
     },
     "ru": {
+        "database_busy": "База данных занята. Повторите запрос чуть позже.",
         "assistant_not_configured": "Ассистент ещё не настроен.",
         "assistant_unavailable": "Ассистент временно недоступен.",
         "premium_required": "Активируйте Премиум для просмотра этого фрагмента.",
         "authentication_required": "Войдите, чтобы продолжить.",
         "invalid_credentials": "Неверный адрес электронной почты или пароль.",
+        "rate_limited": "Слишком много запросов. Попробуйте позже.",
         "admin_required": "Требуется доступ администратора.",
         "email_in_use": "Этот адрес электронной почты уже зарегистрирован.",
         "genre_in_use": "Перенесите фильмы в другой жанр перед удалением этого жанра.",
@@ -46,26 +50,54 @@ MESSAGES = {
         "method_not_allowed": "Этот метод HTTP недоступен для ресурса.",
         "request_failed": "Не удалось выполнить запрос.",
     },
+    "kk": {
+        "database_busy": "Дерекқор бос емес. Сұрауды сәл кейінірек қайталаңыз.",
+        "assistant_not_configured": "Көмекші әлі бапталмаған.",
+        "assistant_unavailable": "Көмекші уақытша қолжетімсіз.",
+        "premium_required": "Бұл үзіндіні көру үшін Премиум жазылымын іске қосыңыз.",
+        "authentication_required": "Жалғастыру үшін аккаунтыңызға кіріңіз.",
+        "invalid_credentials": "Электрондық пошта мекенжайы немесе құпиясөз қате.",
+        "rate_limited": "Сұраулар тым көп. Кейінірек қайталап көріңіз.",
+        "admin_required": "Әкімші құқығы қажет.",
+        "email_in_use": "Бұл электрондық пошта мекенжайы тіркелген.",
+        "genre_in_use": "Бұл жанрды жоймас бұрын фильмдерді басқа жанрға ауыстырыңыз.",
+        "duplicate_genre": "Мұндай атауы бар жанр бұрыннан бар.",
+        "genre_not_found": "Жанр табылмады.",
+        "movie_not_found": "Фильм табылмады.",
+        "clip_not_found": "Үзінді табылмады.",
+        "media_not_found": "MP4 файлы қолжетімсіз.",
+        "invalid_position": "Көрсетілген уақыт үзіндінің ұзақтығынан асып кетті.",
+        "invalid_request": "Сұрау өрістерін тексеріңіз.",
+        "not_found": "Ресурс табылмады.",
+        "method_not_allowed": "Бұл ресурс үшін HTTP әдісі қолжетімсіз.",
+        "request_failed": "Сұрауды орындау мүмкін болмады.",
+    },
 }
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, *, authenticate: bool = False):
+    def __init__(
+        self, status: int, code: str, *, authenticate: bool = False, retry_after: int | None = None,
+    ):
         self.status = status
         self.code = code
-        self.headers = {"WWW-Authenticate": "Bearer"} if authenticate else None
+        self.headers = {}
+        if authenticate:
+            self.headers["WWW-Authenticate"] = "Bearer"
+        if retry_after is not None:
+            self.headers["Retry-After"] = str(retry_after)
 
 
 def select_language(request: Request) -> Language:
     explicit = request.query_params.get("lang")
-    if explicit in ("en", "ru"):
+    if explicit in LANGUAGES:
         return explicit
 
     preferences = []
     for item in request.headers.get("accept-language", "").split(","):
         tag, _, weight = item.partition(";")
         code = tag.strip().lower().split("-")[0]
-        if code not in ("ru", "en"):
+        if code not in LANGUAGES:
             continue
         try:
             quality = 1.0 if not weight else float(weight.strip().removeprefix("q="))
@@ -76,7 +108,7 @@ def select_language(request: Request) -> Language:
     return max(preferences, key=lambda item: item[0])[1] if preferences else "ru"
 
 
-def locale(
+async def locale(
     request: Request,
     lang: Annotated[Language | None, Query(description="Overrides Accept-Language")] = None,
 ) -> Language:

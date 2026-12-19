@@ -1,16 +1,15 @@
 from datetime import datetime
 
-from psycopg import Connection
-from psycopg.rows import DictRow
+from ..db.connection import AsyncDb
 
 
 PREMIUM_DURATION_DAYS = 30
 
 
-def premium_expiration(db: Connection[DictRow], user_id: int) -> datetime | None:
-    row = db.execute(
+async def premium_expiration(db: AsyncDb, user_id: int) -> datetime | None:
+    row = await (await db.execute(
         """SELECT active_until FROM subscriptions
         WHERE user_id = %s AND active_until > CURRENT_TIMESTAMP""",
         (user_id,),
-    ).fetchone()
+    )).fetchone()
     return row["active_until"] if row else None

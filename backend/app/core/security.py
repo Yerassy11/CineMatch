@@ -1,43 +1,71 @@
 import hashlib
+import re
 import secrets
 import time
+from contextlib import contextmanager
+from threading import BoundedSemaphore
 from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from psycopg.rows import DictRow
 from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 
-from ..db.connection import Db
+from ..db.connection import Pool
 from .localization import ApiError
 
 
-password_hash = PasswordHash.recommended()
+password_hash = PasswordHash((Argon2Hasher(),))
 dummy_hash = password_hash.hash(secrets.token_urlsafe(32))
+password_slots = BoundedSemaphore(4)
 bearer = HTTPBearer(auto_error=False)
 SESSION_SECONDS = 7 * 24 * 60 * 60
+SESSION_TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
+
+
+@contextmanager
+def password_work():
+    if not password_slots.acquire(blocking=False):
+        raise ApiError(429, "rate_limited", retry_after=1)
+    try:
+        yield password_hash
+    finally:
+        password_slots.release()
 
 
 def token_digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def optional_user(
-    db: Db, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+def hash_password(password: str) -> str:
+    with password_work() as hasher:
+        return hasher.hash(password)
+
+
+def verify_password(password: str, stored_hash: str) -> tuple[bool, str | None]:
+    with password_work() as hasher:
+        return hasher.verify_and_update(password, stored_hash)
+
+
+async def optional_user(
+    pool: Pool, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> DictRow | None:
-    if credentials is None:
+    if credentials is None or not SESSION_TOKEN.fullmatch(credentials.credentials):
         return None
-    return db.execute(
-        """SELECT users.*, sessions.token_hash FROM sessions JOIN users ON users.id = sessions.user_id
-        WHERE sessions.token_hash = %s AND sessions.expires_at > %s""",
-        (token_digest(credentials.credentials), int(time.time())),
-    ).fetchone()
+    async with pool.connection() as db:
+        return await (await db.execute(
+            """SELECT users.id, users.email, users.display_name, users.language, users.role, sessions.token_hash
+            FROM sessions JOIN users ON users.id = sessions.user_id
+            WHERE sessions.token_hash = %s AND sessions.expires_at > %s""",
+            (token_digest(credentials.credentials), int(time.time())),
+        )).fetchone()
 
 
 OptionalUser = Annotated[DictRow | None, Depends(optional_user)]
 
 
-def current_user(user: OptionalUser) -> DictRow:
+async def current_user(user: OptionalUser) -> DictRow:
     if user is None:
         raise ApiError(401, "authentication_required", authenticate=True)
     return user
@@ -46,6 +74,6 @@ def current_user(user: OptionalUser) -> DictRow:
 CurrentUser = Annotated[DictRow, Depends(current_user)]
 
 
-def require_admin(user: CurrentUser) -> None:
+async def require_admin(user: CurrentUser) -> None:
     if user["role"] != "admin":
         raise ApiError(403, "admin_required")
