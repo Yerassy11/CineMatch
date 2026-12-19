@@ -6,3 +6,4 @@ email-validator>=2.2,<3
 pydantic>=2.10,<3
 pydantic-settings>=2.7,<3
 psycopg[binary]>=3.2,<4
+openai==3.74.1

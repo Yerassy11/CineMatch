@@ -6,10 +6,12 @@ from psycopg.rows import DictRow
 
 from ..core.localization import ApiError, Locale
 from ..core.media import find_media
+from ..core.security import OptionalUser
 from ..db.connection import Db
 from ..models.catalog import ClipSummary, GenreSummary, MovieDetail, MovieSummary, SearchResults
 from ..models.common import MAX_DB_INTEGER
 from ..services.catalog import MOVIE_SELECT, clip_summary, movie_summary
+from ..services.subscriptions import premium_expiration
 from .parameters import Offset, PageSize, PathId
 
 
@@ -55,10 +57,15 @@ def clip(clip_id: PathId, db: Db, lang: Locale) -> ClipSummary:
 
 @router.get("/clips/{clip_id}/stream", response_class=FileResponse)
 @router.head("/clips/{clip_id}/stream", response_class=FileResponse)
-def stream(clip_id: PathId, db: Db) -> FileResponse:
-    row = db.execute("SELECT filename FROM clips WHERE id = %s", (clip_id,)).fetchone()
+def stream(clip_id: PathId, db: Db, user: OptionalUser) -> FileResponse:
+    row = db.execute("SELECT filename, premium_only FROM clips WHERE id = %s", (clip_id,)).fetchone()
     if row is None:
         raise ApiError(404, "clip_not_found")
+    if row["premium_only"]:
+        if user is None:
+            raise ApiError(401, "authentication_required", authenticate=True)
+        if user["role"] != "admin" and premium_expiration(db, user["id"]) is None:
+            raise ApiError(403, "premium_required")
     return FileResponse(find_media(row["filename"]), media_type="video/mp4")
 
 

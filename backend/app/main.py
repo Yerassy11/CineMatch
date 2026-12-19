@@ -9,7 +9,7 @@ from starlette.exceptions import HTTPException
 from .core.config import settings
 from .core.localization import MESSAGES, ApiError, select_language
 from .db.connection import Db, initialize
-from .routers import accounts, admin, auth, catalog
+from .routers import accounts, admin, assistant, auth, catalog, subscriptions
 
 
 @asynccontextmanager
@@ -27,6 +27,8 @@ app = FastAPI(
         {"name": "Authentication", "description": "Account registration and bearer sessions."},
         {"name": "Profile and library", "description": "Profile, watchlist and playback history."},
         {"name": "Administration", "description": "Bilingual catalog CRUD for administrators."},
+        {"name": "Subscriptions", "description": "Demo plans and subscription management."},
+        {"name": "Assistant", "description": "Movie recommendations from the KinoLog catalog."},
     ],
 )
 
@@ -40,7 +42,7 @@ async def language_headers(request: Request, call_next):
     if path.startswith("/api/v1/"):
         response.headers["Content-Language"] = language
         response.headers.add_vary_header("Accept-Language")
-        if path.startswith(("/api/v1/me", "/api/v1/auth", "/api/v1/admin")):
+        if path.startswith(("/api/v1/me", "/api/v1/auth", "/api/v1/admin", "/api/v1/assistant")) or path.endswith("/stream"):
             response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -83,5 +85,5 @@ def health(db: Db) -> dict[str, str]:
     return {"status": "ok"}
 
 
-for router in (catalog.router, auth.router, accounts.router, admin.router):
+for router in (catalog.router, auth.router, accounts.router, admin.router, subscriptions.router, assistant.router):
     app.include_router(router, prefix="/api/v1")

@@ -22,16 +22,22 @@ def token_digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def current_user(
+def optional_user(
     db: Db, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-) -> DictRow:
+) -> DictRow | None:
     if credentials is None:
-        raise ApiError(401, "authentication_required", authenticate=True)
-    user = db.execute(
+        return None
+    return db.execute(
         """SELECT users.*, sessions.token_hash FROM sessions JOIN users ON users.id = sessions.user_id
         WHERE sessions.token_hash = %s AND sessions.expires_at > %s""",
         (token_digest(credentials.credentials), int(time.time())),
     ).fetchone()
+
+
+OptionalUser = Annotated[DictRow | None, Depends(optional_user)]
+
+
+def current_user(user: OptionalUser) -> DictRow:
     if user is None:
         raise ApiError(401, "authentication_required", authenticate=True)
     return user

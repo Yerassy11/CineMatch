@@ -32,7 +32,7 @@ def record(db: Db, table: Table, record_id: int) -> dict:
 def write_record(
     db: Db, table: Table, data: GenreInput | MovieInput | ClipInput, record_id: int | None = None,
 ) -> dict:
-    values = data.model_dump()
+    values = data.model_dump(exclude_unset=record_id is not None)
     try:
         if record_id is None:
             columns = ", ".join(values)

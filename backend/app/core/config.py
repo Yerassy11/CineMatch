@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     media_dir: Path = BACKEND / "data" / "media"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    openai_api_key: SecretStr | None = None
+    openai_model: str = "gpt-5.4-mini"
 
 
 @lru_cache

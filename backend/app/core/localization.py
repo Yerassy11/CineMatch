@@ -7,6 +7,9 @@ from ..models.common import Language
 
 MESSAGES = {
     "en": {
+        "assistant_not_configured": "The assistant has not been configured.",
+        "assistant_unavailable": "The assistant is temporarily unavailable.",
+        "premium_required": "Activate Premium to watch this clip.",
         "authentication_required": "Sign in to continue.",
         "invalid_credentials": "The email or password is incorrect.",
         "admin_required": "Administrator access is required.",
@@ -24,6 +27,9 @@ MESSAGES = {
         "request_failed": "The request could not be completed.",
     },
     "ru": {
+        "assistant_not_configured": "Ассистент ещё не настроен.",
+        "assistant_unavailable": "Ассистент временно недоступен.",
+        "premium_required": "Активируйте Премиум для просмотра этого фрагмента.",
         "authentication_required": "Войдите, чтобы продолжить.",
         "invalid_credentials": "Неверный адрес электронной почты или пароль.",
         "admin_required": "Требуется доступ администратора.",

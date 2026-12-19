@@ -25,6 +25,7 @@ class MovieInput(Input):
 
 
 class ClipInput(Input):
+    premium_only: bool = False
     movie_id: RecordId
     title_en: ShortText
     title_ru: ShortText
@@ -58,6 +59,7 @@ class MovieSummary(BaseModel):
 
 
 class ClipSummary(BaseModel):
+    premium_only: bool
     id: int
     movie_id: int
     title: str
