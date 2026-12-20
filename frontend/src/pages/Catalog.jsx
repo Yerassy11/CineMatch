@@ -1,13 +1,12 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Sparkles, ArrowUpRight } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useData, useSession } from '../Session'
-import { Grid, Feature, History, Clips } from '../components/Movies'
+import { Grid, Clips } from '../components/Movies'
 import { State, Failure } from '../components/Common'
 import { Button, Input } from '../components/ui/Controls'
-function Genres({ items, selected }) {
+export function Genres({ items, selected }) {
   const { t } = useTranslation()
   return (
     <div className="row">
@@ -29,12 +28,12 @@ function Genres({ items, selected }) {
     </div>
   )
 }
-export function Catalog({ home = false, kind }) {
+export function Catalog({ kind }) {
   const { t } = useTranslation(),
-    { call, lang, user } = useSession(),
+    { call, lang } = useSession(),
     [params] = useSearchParams()
   const genre = params.get('genre') || '',
-    limit = home ? 6 : 24
+    limit = 24
   const genres = useData('genres')
   const movies = useInfiniteQuery({
     queryKey: ['movies', lang, genre, limit, kind],
@@ -51,24 +50,7 @@ export function Catalog({ home = false, kind }) {
   const list = movies.data?.pages.flat() ?? []
   return (
     <>
-      <div className={home && !list.length ? 'row discovery' : 'row'}>
-        {home ? <h2>{t('discover')}</h2> : <h1>{t(kind === 'series' ? 'series' : 'films')}</h1>}
-        {home && (
-          <>
-            <Button as={Link} className="right" to="/movies">
-              {t('explore')}
-              <ArrowUpRight size={17} />
-            </Button>
-            <Button as={Link} variant="accent" to="/assistant">
-              <Sparkles size={17} />
-              {t('ask')}
-            </Button>
-          </>
-        )}
-      </div>
-      {home && list.length > 0 && <Feature movie={list[0]} />}
-      {home && user && <History partial />}
-      {home && <h2>{t('latest')}</h2>}
+      <h1>{t(kind === 'series' ? 'series' : 'films')}</h1>
       {!(genres.isError && movies.isError) && (
         <State query={genres}>
           <Genres items={genres.data} selected={genre} />
@@ -84,20 +66,13 @@ export function Catalog({ home = false, kind }) {
           {list.length ? <Grid movies={list} /> : <p>{t(kind === 'series' ? 'seriesEmpty' : 'empty')}</p>}
         </State>
       )}
-      {!home && movies.hasNextPage && !movies.isFetchNextPageError && (
+      {movies.hasNextPage && !movies.isFetchNextPageError && (
         <Button
           disabled={movies.isFetching}
           onClick={() => movies.fetchNextPage()}
         >
           {t('more')}
         </Button>
-      )}
-      {home && (
-        <Link to="/assistant" className="panel row promo">
-          <Sparkles />
-          <h2>{t('prompt')}</h2>
-          <ArrowUpRight className="right" />
-        </Link>
       )}
     </>
   )

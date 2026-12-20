@@ -1,20 +1,16 @@
 from dataclasses import dataclass
 
+from .catalog_titles import ANIMATION, DRAMA, SCI_FI, TITLES, CatalogTitle
 from .core.localization import ApiError
 from .core.media import find_media, find_poster
 from .db.connection import connect
 
 
-@dataclass(frozen=True)
-class CatalogClip:
-    titles: tuple[str, str, str]
-    descriptions: tuple[str, str, str]
-    year: int
+@dataclass(frozen=True, kw_only=True)
+class CatalogClip(CatalogTitle):
     clip_titles: tuple[str, str, str]
     filename: str
     duration_seconds: int
-    poster_filename: str
-    creator: str
     previous_filename: str | None = None
     is_trailer: bool = False
 
@@ -123,59 +119,68 @@ def available_poster(filename: str) -> str | None:
 
 
 def import_catalog_clips() -> None:
-    entries = [(entry, ("Animation", "Анимация", "Анимация")) for entry in ANIMATION_CLIPS]
-    entries.append((ROYAL_DRAMA_CLIP, ("Drama", "Драма", "Драма")))
+    entries = [(entry, ANIMATION) for entry in ANIMATION_CLIPS]
+    entries.append((ROYAL_DRAMA_CLIP, DRAMA))
     for entry, _ in entries:
         try:
             find_media(entry.filename)
         except ApiError:
             raise SystemExit(f"Missing media file: {entry.filename}") from None
     local_entries = (
-        (GOOD_WILL_HUNTING, ("Drama", "Драма", "Драма")),
-        (INTERSTELLAR, ("Science Fiction", "Научная фантастика", "Ғылыми фантастика")),
-        (OPPENHEIMER, ("Drama", "Драма", "Драма")),
+        (GOOD_WILL_HUNTING, DRAMA),
+        (INTERSTELLAR, SCI_FI),
+        (OPPENHEIMER, DRAMA),
     )
     for entry, genre_names in local_entries:
         try:
             find_media(entry.filename)
         except ApiError:
+            if entry is INTERSTELLAR:
+                entries.append((CatalogTitle(entry.titles, entry.descriptions, entry.year,
+                                             entry.poster_filename, entry.creator), genre_names))
             continue
         entries.append((entry, genre_names))
 
+    entries.extend(TITLES)
     with connect() as db:
         # Concurrent imports must agree on the movie and clip IDs.
         db.execute("SELECT pg_advisory_xact_lock(2026122001)")
         for entry, (genre_en, genre_ru, genre_kk) in entries:
-            db.execute(
-                """INSERT INTO genres (name_en, name_ru, name_kk)
-                VALUES (%s, %s, %s) ON CONFLICT DO NOTHING""",
-                (genre_en, genre_ru, genre_kk),
-            )
             genre = db.execute(
-                """SELECT id FROM genres WHERE name_en = %s OR name_ru = %s
-                ORDER BY (name_en = %s) DESC LIMIT 1""",
-                (genre_en, genre_ru, genre_en),
+                """SELECT id FROM genres
+                WHERE lower(name_en) = lower(%s) OR lower(name_ru) = lower(%s)
+                   OR lower(name_kk) = lower(%s)
+                ORDER BY (lower(name_en) = lower(%s)) DESC, id LIMIT 1""",
+                (genre_en, genre_ru, genre_kk, genre_en),
             ).fetchone()
+            if genre is None:
+                genre = db.execute(
+                    """INSERT INTO genres (name_en, name_ru, name_kk)
+                    VALUES (%s, %s, %s) RETURNING id""",
+                    (genre_en, genre_ru, genre_kk),
+                ).fetchone()
             poster = available_poster(entry.poster_filename)
             movie = db.execute(
                 """SELECT id FROM movies
-                WHERE kind = 'movie' AND release_year = %s AND lower(title_en) = lower(%s)
+                WHERE kind = %s AND release_year = %s AND lower(title_en) = lower(%s)
                 ORDER BY id LIMIT 1""",
-                (entry.year, entry.titles[0]),
+                (entry.kind, entry.year, entry.titles[0]),
             ).fetchone()
             if movie is None:
                 movie = db.execute(
                     """INSERT INTO movies (
                         title_en, title_ru, title_kk, description_en, description_ru, description_kk,
-                        release_year, genre_id, poster_filename, creator
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-                    (*entry.titles, *entry.descriptions, entry.year, genre["id"], poster, entry.creator),
+                        release_year, genre_id, poster_filename, creator, kind
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                    (*entry.titles, *entry.descriptions, entry.year, genre["id"], poster, entry.creator, entry.kind),
                 ).fetchone()
             elif poster:
                 db.execute(
                     "UPDATE movies SET poster_filename = %s WHERE id = %s AND poster_filename IS NULL",
                     (poster, movie["id"]),
                 )
+            if not isinstance(entry, CatalogClip):
+                continue
             if entry.previous_filename:
                 db.execute(
                     """UPDATE clips AS old SET filename = %s
@@ -206,4 +211,4 @@ def import_catalog_clips() -> None:
                     (backdrop, entry.year, entry.titles[0]),
                 )
 
-    print("Catalog clips imported: " + ", ".join(entry.titles[0] for entry, _ in entries))
+    print("Catalog titles imported: " + ", ".join(entry.titles[0] for entry, _ in entries))

@@ -1,9 +1,10 @@
+import { Favorite } from './Favorites'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Bookmark, Film, Play } from 'lucide-react'
-import { IconButton, Badge, Button } from './ui/Controls'
-import { useLibrary, useWrite, useSession } from '../Session'
+import { IconButton, Badge } from './ui/Controls'
+import { useData, useLibrary, useWrite, useSession } from '../Session'
 import { Failure, State } from './Common'
 import { clock } from '../api/utils'
 import s from './Movies.module.css'
@@ -20,14 +21,23 @@ function Poster({ movie, loading = 'lazy' }) {
           src={movie.poster_url}
           alt=""
           loading={loading}
-          onError={(event) => { event.currentTarget.hidden = true }}
+          onLoad={(e) => (e.currentTarget.dataset.ready = true)}
+          onError={(event) => {
+            event.currentTarget.hidden = true
+          }}
         />
       )}
     </div>
   )
 }
 function MovieMeta({ movie }) {
-  return <small className={s.metadata}>{movie.genre.name} · {movie.release_year}</small>
+  const { t } = useTranslation()
+  return (
+    <small className={s.metadata}>
+      {movie.genre.name} · {movie.release_year}
+      {movie.has_video === false && <> · {t('playback.noClips')}</>}
+    </small>
+  )
 }
 export function Save({ id }) {
   const { user } = useSession(),
@@ -67,12 +77,14 @@ export function MovieCard({ movie: m }) {
       <Link to={entryPath(m)}>
         <Poster movie={m} />
         <div className={s.cardCopy}>
-          <MovieMeta movie={m} />
           <h3>{m.title}</h3>
-          <p>{m.description}</p>
+          <MovieMeta movie={m} />
         </div>
       </Link>
-      <Save id={m.id} />
+      <div className={s.quick}>
+        <Save id={m.id} />
+        <Favorite id={m.id} />
+      </div>
     </article>
   )
 }
@@ -106,21 +118,54 @@ export function Clips({ clips, progress = [] }) {
     )
   })
 }
+function Resume({ item }) {
+  const { t } = useTranslation()
+  const { clip, position_seconds: time } = item
+  const { data: movie } = useData('movies/' + clip.movie_id)
+  return (
+    <Link className={s.resume} to={'/watch/' + clip.id}>
+      <span className={s.cover} aria-hidden="true">
+        {movie?.poster_url ? <img src={movie.poster_url} alt="" /> : <Film />}
+      </span>
+      <Play fill="currentColor" aria-label={t('cinema.resume')} />
+      <div>
+        <strong>{movie?.title || clip.title}</strong>
+        <small>
+          {clock(time)} / {clock(clip.duration_seconds)}
+        </small>
+        <progress
+          aria-label={movie?.title || clip.title}
+          value={time}
+          max={clip.duration_seconds}
+        />
+      </div>
+    </Link>
+  )
+}
+
 export function History({ partial = false }) {
   const q = useLibrary('progress'),
     { t } = useTranslation()
-  const items =
-    q.data?.filter(
-      (p) => !partial || (!p.completed && p.position_seconds > 0),
-    ) ?? []
+  const items = q.data?.filter((p) => !partial || (!p.completed && p.position_seconds > 0)) ?? []
   if (partial && q.data && !items.length) return null
   return (
-    <>
-      <h2>{t(partial ? 'continue' : 'history')}</h2>
+    <section className={s.history}>
+      <div className="row">
+        <h2>{t(partial ? 'continue' : 'history')}</h2>
+        {partial && (
+          <Link className="right" to="/history">
+            {t('cinema.view')} →
+          </Link>
+        )}
+      </div>
       <State query={q} empty={!items.length}>
-        <Clips clips={items.map((p) => p.clip)} progress={items} />
+        <div className={s.resumes}>
+          {(partial ? items.slice(0, 2) : items).map((item) => (
+            <Resume key={item.clip.id} item={item} />
+          ))}
+        </div>
       </State>
-    </>
+    </section>
   )
 }
 export function Watchlist() {
@@ -165,17 +210,8 @@ export function MovieHeader({ movie, backdropUrl, children }) {
       <div className={s.actions}>
         {children}
         <Save id={movie.id} />
+        <Favorite id={movie.id} />
       </div>
     </header>
-  )
-}
-export function Feature({ movie }) {
-  const { t } = useTranslation()
-  return (
-    <MovieHeader movie={movie}>
-      <Button as={Link} variant="accent" to={entryPath(movie)}>
-        {t('movie')}
-      </Button>
-    </MovieHeader>
   )
 }

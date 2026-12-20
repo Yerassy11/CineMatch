@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { RotateCcw, RotateCw, Square, Lock, Play, Maximize, Volume2, VolumeX } from 'lucide-react'
+import PlayerControls from './PlayerControls'
+import { Lock } from 'lucide-react'
 import { useData, useSession, useLibrary } from '../Session'
 import { State, Failure } from '../components/Common'
 import { Button } from '../components/ui/Controls'
@@ -18,7 +19,6 @@ function Video({ clip, start, retry, room }) {
   const [error, fail] = useState(false),
     [loading, load] = useState(true),
     [ready, setReady] = useState(false),
-    [started, setStarted] = useState(false),
     [saveError, warn] = useState()
   const videoRef = useRef(null),
     interacted = useRef(false),
@@ -27,7 +27,6 @@ function Video({ clip, start, retry, room }) {
   const restoredConnection = useRef(null)
   const autoplayBlocked = useRef(false)
   const [blocked, setBlocked] = useState(false)
-  const [muted, setMuted] = useState(false)
   const roomState = room?.state
   const connectionId = room?.connectionId
   const roomConnected = room?.connected
@@ -171,14 +170,13 @@ function Video({ clip, start, retry, room }) {
 
   return (
     <>
-      <div className={s.screen}>
+      <PlayerControls videoRef={videoRef} clip={clip} ready={ready} loading={loading}
+        play={play} stop={stop} seekBy={seekBy} room={room} blocked={blocked}>
         {url && (
           <video
             ref={videoRef}
             aria-label={clip.title}
-            controls={!room || (isHost && roomConnected)}
             playsInline
-            muted={guest && muted}
             preload="metadata"
             src={url}
             onError={() => fail(true)}
@@ -193,7 +191,6 @@ function Video({ clip, start, retry, room }) {
             }}
             onPlay={() => {
               interacted.current = true
-              setStarted(true)
               last.current = Date.now()
             }}
             onPlaying={({ currentTarget: video }) => publish(video, true)}
@@ -216,42 +213,7 @@ function Video({ clip, start, retry, room }) {
             }}
           />
         )}
-        {url && (!room || roomConnected) && ((!guest && (!started || blocked)) || (guest && blocked && roomState.playing)) && (
-          <Button variant="accent" className={s.play} onClick={play}>
-            <Play size={18} aria-hidden="true" />
-            {t(guest ? 'watchTogether.enablePlayback' : 'play')}
-          </Button>
-        )}
-        {loading && (!url || started) && <span className={s.loading} role="status">{t('loading')}</span>}
-      </div>
-      {guest ? (
-        <div className={s.toolbar} role="group" aria-label={t('playback.controls')}>
-          <button type="button" disabled={!ready} onClick={() => setMuted((value) => !value)}
-            aria-label={t(muted ? 'watchTogether.unmute' : 'watchTogether.mute')}>
-            {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
-          </button>
-          <button type="button" disabled={!ready} onClick={() => {
-            const video = videoRef.current
-            if (video?.requestFullscreen) video.requestFullscreen().catch(() => {})
-            else video?.webkitEnterFullscreen?.()
-          }} aria-label={t('watchTogether.fullscreen')}>
-            <Maximize size={17} aria-hidden="true" />
-          </button>
-          <small>{t('watchTogether.hostControls')}</small>
-        </div>
-      ) : (
-      <div className={s.toolbar} role="group" aria-label={t('playback.controls')}>
-        <button type="button" disabled={!ready || (room && !roomConnected)} onClick={() => seekBy(-5)} aria-label={t('playback.back')} title={t('playback.back')}>
-          <RotateCcw size={16} aria-hidden="true" /> −5 {t('playback.seconds')}
-        </button>
-        <button type="button" disabled={!ready || (room && !roomConnected)} onClick={stop}>
-          <Square size={14} fill="currentColor" aria-hidden="true" /> {t('playback.stop')}
-        </button>
-        <button type="button" disabled={!ready || (room && !roomConnected)} onClick={() => seekBy(5)} aria-label={t('playback.forward')} title={t('playback.forward')}>
-          <RotateCw size={16} aria-hidden="true" /> +5 {t('playback.seconds')}
-        </button>
-      </div>
-      )}
+      </PlayerControls>
       <Failure error={saveError} />
     </>
   )

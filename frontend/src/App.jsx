@@ -1,3 +1,4 @@
+import Home from './pages/Home'
 import { Routes, Route, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Session, Guard } from './Session'
@@ -26,7 +27,7 @@ export default function App() {
           <Route path="register" element={<Auth key="register" register />} />
         </Route>
         <Route element={<AppLayout />}>
-          <Route index element={<Catalog home />} />
+          <Route index element={<Home />} />
           <Route path="movies" element={<Catalog kind="movie" />} />
           <Route path="movies/:movieId" element={<Details />} />
           <Route path="series" element={<Catalog kind="series" />} />

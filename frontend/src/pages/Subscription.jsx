@@ -1,3 +1,4 @@
+import { Calendar, Check, Clapperboard, Crown } from 'lucide-react'
 import { useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -11,7 +12,11 @@ import styles from './Subscription.module.css'
 const checkouts = 'me/subscription/checkouts'
 
 function money(amount, lang) {
-  return new Intl.NumberFormat(lang, { style: 'currency', currency: 'KZT', maximumFractionDigits: 0 }).format(amount)
+  return new Intl.NumberFormat(lang, {
+    style: 'currency',
+    currency: 'KZT',
+    maximumFractionDigits: 0,
+  }).format(amount)
 }
 
 export function SubscriptionStatus({ link = true, renderActions }) {
@@ -39,6 +44,9 @@ export function Subscription() {
   const { user, lang } = useSession()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
+  const status = useLibrary('subscription')
+  const premium = active(status.data)
+  const current = premium ? status.data.billing_plan : 'free'
   const plans = useData('subscriptions/plans')
   const create = useWrite(checkouts)
   const cancel = useWrite('me/subscription')
@@ -58,41 +66,72 @@ export function Subscription() {
   }
 
   return (
-    <>
-      <h1>{t('subscription')}</h1>
-      <p>{t('checkout.demoNotice')}</p>
-      {user && (
-        <SubscriptionStatus link={false} renderActions={() => (
-            <Button className="right" disabled={busy} onClick={() => {
+    <div className={styles.pricing}>
+      <header className={styles.heading}>
+        <strong>
+          <Crown aria-hidden="true" /> CineMatch Premium
+        </strong>
+        <h1>{t('pricing.title')}</h1>
+        <p>{t('pricing.subtitle')}</p>
+      </header>
+      {user && <Failure error={status.error} retry={status.refetch} />}
+      {premium && (
+        <div className="row">
+          <strong>
+            {t('expires', { date: new Date(status.data.expires_at).toLocaleDateString(lang) })}
+          </strong>
+          <Button
+            className="right"
+            disabled={busy}
+            onClick={() => {
               if (window.confirm(t('cancelConfirm'))) cancel.mutate({ method: 'DELETE' })
-            }}>
-              {t('cancel')}
-            </Button>
-        )} />
+            }}
+          >
+            {t('cancel')}
+          </Button>
+        </div>
       )}
       <State query={plans}>
         <div className={styles.plans}>
-          {plans.data?.map((plan) => (
-            <section className={`panel stack ${styles.plan} ${plan.requires_payment ? styles.premium : ''}`} key={plan.code}>
-              <div className="stack">
+          {plans.data?.map((plan) => {
+            const featured = plan.code === 'premium'
+            const selected = (!user || status.isSuccess) && current === plan.code
+            const Icon = featured ? Crown : plan.requires_payment ? Calendar : Clapperboard
+            const features = plan.requires_payment ? ['all', 'manage', 'catalog'] : ['free', 'list']
+            return (
+              <section key={plan.code} className={styles.plan} data-featured={featured}>
+                {featured && <span className={styles.ribbon}>{t('pricing.recommended')}</span>}
+                <div className={styles.icon}>
+                  <Icon size={32} aria-hidden="true" />
+                </div>
                 <h2>{plan.name}</h2>
-                <p>{plan.description}</p>
-              </div>
-              <div className={styles.offer}>
-                <strong>{money(plan.amount_kzt, lang)}</strong>
-                {plan.duration_days && <small>{t('checkout.duration', { count: plan.duration_days })}</small>}
-                {plan.requires_payment && (
-                  <Button variant="accent" disabled={busy} onClick={() => choose(plan.code)}>
-                    {t('checkout.choose')}
+                <strong className={styles.price}>KZT {plan.amount_kzt.toLocaleString(lang)}</strong>
+                <p>{plan.duration_days && t('checkout.duration', { count: plan.duration_days })}</p>
+                <ul>
+                  {features.map((key) => (
+                    <li key={key}>
+                      <Check size={20} aria-hidden="true" />
+                      {t('pricing.' + key)}
+                    </li>
+                  ))}
+                </ul>
+                {plan.requires_payment ? (
+                  <Button disabled={busy} onClick={() => choose(plan.code)}>
+                    {t(selected ? 'pricing.renew' : 'checkout.choose')}
                   </Button>
+                ) : (
+                  <span className={styles.free}>
+                    {t(selected ? 'pricing.current' : 'checkout.freePlan')}
+                  </span>
                 )}
-              </div>
-            </section>
-          ))}
+              </section>
+            )
+          })}
         </div>
       </State>
       <Failure error={create.error ?? cancel.error} />
-    </>
+      <small>{t('checkout.demoNotice')}</small>
+    </div>
   )
 }
 
@@ -148,33 +187,52 @@ export function Payment() {
               <small>{t('checkout.duration', { count: checkout.duration_days })}</small>
             </div>
             {status === 'pending' && (
-              <p>{t('checkout.validUntil', { time: new Date(expiresAt).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }) })}</p>
+              <p>
+                {t('checkout.validUntil', {
+                  time: new Date(expiresAt).toLocaleTimeString(lang, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+                })}
+              </p>
             )}
             {status === 'paid' && (
-              <p role="status">{t('expires', { date: new Date(checkout.subscription_expires_at).toLocaleDateString(lang) })}</p>
+              <p role="status">
+                {t('expires', {
+                  date: new Date(checkout.subscription_expires_at).toLocaleDateString(lang),
+                })}
+              </p>
             )}
             {status === 'expired' && <p>{t('checkout.startAgain')}</p>}
             <Failure error={action.error} />
             {status === 'pending' ? (
               <div className="row">
-                <Button variant="accent" disabled={action.isPending} onClick={() => action.mutate('confirm')}>
+                <Button
+                  variant="accent"
+                  disabled={action.isPending}
+                  onClick={() => action.mutate('confirm')}
+                >
                   {t('checkout.confirm')}
                 </Button>
                 <Button disabled={action.isPending} onClick={() => action.mutate('cancel')}>
                   {t('checkout.cancelPayment')}
                 </Button>
               </div>
-            ) : status === 'paid' && (
-              <div className="row">
-                <Button as={Link} variant="accent" to={from === '/' ? '/profile' : from}>
-                  {t(from === '/' ? 'profile' : 'checkout.returnToContent')}
-                </Button>
-              </div>
+            ) : (
+              status === 'paid' && (
+                <div className="row">
+                  <Button as={Link} variant="accent" to={from === '/' ? '/profile' : from}>
+                    {t(from === '/' ? 'profile' : 'checkout.returnToContent')}
+                  </Button>
+                </div>
+              )
             )}
           </section>
         )}
       </State>
-      <Link className="chip" to={plansPath}>{t('checkout.backToPlans')}</Link>
+      <Link className="chip" to={plansPath}>
+        {t('checkout.backToPlans')}
+      </Link>
     </>
   )
 }

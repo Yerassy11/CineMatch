@@ -248,11 +248,7 @@ form.row {
   top: -10%;
   z-index: -1;
   border-radius: 50%;
-  background: repeating-radial-gradient(
-    circle,
-    transparent 0 14px,
-    #ffffff26 15px 16px
-  );
+  background: repeating-radial-gradient(circle, transparent 0 14px, #ffffff26 15px 16px);
 }
 .discovery h2 {
   width: 100%;
@@ -264,4 +260,57 @@ form.row {
 }
 .discovery h2 {
   margin-right: 40%;
+}
+
+:root {
+  --gutter: clamp(14px, 2.35vw, 48px);
+}
+main {
+  max-width: 1920px;
+  padding-top: 8px;
+}
+h2 {
+  font-size: clamp(1.25rem, 1.75vw, 1.8rem);
+}
+.panel,
+.skeleton {
+  border: 1px solid #ffffff0f;
+  border-radius: 18px;
+}
+.panel :is(input, select, textarea) {
+  background-color: var(--background);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-color: white;
+}
+.chip {
+  border: 1px solid #ffffff10;
+  font-weight: 500;
+}
+.chip[aria-current='true'],
+.chip[aria-current='page'] {
+  background: var(--raspberry);
+  color: white;
+}
+.skeleton {
+  display: grid;
+  place-items: center;
+  border-bottom: 2px solid var(--burgundy);
+}
+main > p:only-child {
+  padding: 36px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

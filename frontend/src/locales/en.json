@@ -1,4 +1,6 @@
 {
+  "expandSidebar": "Expand sidebar",
+  "collapseSidebar": "Collapse sidebar",
   "home": "Home",
   "movies": "Catalog",
   "search": "Search",
@@ -115,7 +117,7 @@
     "message": "Message",
     "back": "Back to the title",
     "invite": "Invite link",
-    "localInvite": "Open this room using your shared KinoLog address to copy a link your friend can open.",
+    "localInvite": "Open this room using your shared CineMatch address to copy a link your friend can open.",
     "copy": "Copy",
     "copied": "Copied",
     "host": "Host",
@@ -140,16 +142,29 @@
     "fullscreen": "Fullscreen",
     "hostControls": "The host controls playback"
   },
+  "cinema": {
+    "view": "View all",
+    "selection": "From the catalog",
+    "genres": "Browse by genre",
+    "pause": "Pause",
+    "seek": "Seek",
+    "volume": "Volume",
+    "speed": "Playback speed",
+    "pip": "Picture in picture",
+    "exit": "Exit fullscreen",
+    "resume": "Resume",
+    "featured": "Featured titles"
+  },
   "playback": {
     "trailer": "Trailer",
     "watchTrailer": "Watch trailer",
     "videos": "Videos",
     "controls": "Playback controls",
-    "back": "Back 5 seconds",
-    "forward": "Forward 5 seconds",
+    "back": "Back 10 seconds",
+    "forward": "Forward 10 seconds",
     "stop": "Stop",
     "seconds": "s",
-    "noClips": "There are no clips available for this title yet."
+    "noClips": "Coming Soon"
   },
   "idea": "Films for a cozy evening",
   "idea2": "Something adventurous",
@@ -211,6 +226,18 @@
   "expires": "Premium · until {{date}}",
   "optional": "optional",
   "friends": "Friends",
+  "pricing": {
+    "title": "Choose Your Plan",
+    "subtitle": "Upgrade your cinema experience. Choose the plan that suits you best.",
+    "recommended": "Recommended",
+    "free": "Watch free clips",
+    "list": "Create your watchlist",
+    "all": "Watch all clips",
+    "manage": "Create and manage your watchlist",
+    "catalog": "Full access to the catalog",
+    "current": "Current plan",
+    "renew": "Extend plan"
+  },
   "checkout": {
     "title": "Demo payment",
     "demoNotice": "Simulated payment with demo prices.",
@@ -231,6 +258,20 @@
     }
   },
   "social": {
+    "connect": "Connect with Friends",
+    "subtitle": "Find your friends on CineMatch and discover movies together.",
+    "placeholder": "Find a friend by ID",
+    "copy": "Copy your ID",
+    "copied": "ID copied",
+    "copyFailed": "Could not copy ID",
+    "pending": "Pending",
+    "already": "Already friends",
+    "options": "Options for {{name}}",
+    "requests": "Friend Requests",
+    "myFriends": "My Friends",
+    "noIncoming": "No incoming requests.",
+    "noOutgoing": "No outgoing requests.",
+    "noFriends": "Your friends will appear here.",
     "findUser": "Find a user",
     "userId": "User ID",
     "yourId": "Your ID: {{id}}",
@@ -255,6 +296,18 @@
   "posterFilename": "Cover filename",
   "backdropFilename": "Backdrop filename",
   "posterFiles": "Put a JPG, PNG or WebP in the posters folder under the media directory and enter its filename.",
+  "favorites": {
+    "title": "Favorites",
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "empty": "Tap the heart on a movie or series to save it here.",
+    "local": "Saved in this browser",
+    "activity": "Your activity",
+    "genres": "Favorite genres",
+    "noProgress": "No unfinished videos",
+    "less": "Show less",
+    "ratings": "Ratings"
+  },
   "profilePage": {
     "avatar": "Avatar",
     "chooseAvatar": "Choose an image",
@@ -266,7 +319,7 @@
     "changeBackground": "Change background",
     "addFriends": "Add friends",
     "watched": "Titles started",
-    "suggestions": "People on KinoLog",
+    "suggestions": "People on CineMatch",
     "bio": "About you (visible on your public profile)",
     "yourRating": "Your rating",
     "noRating": "No rating",
@@ -286,7 +339,8 @@
     }
   },
   "footer": {
-    "description": "Discover films and watch short clips.",
+    "description": "Discover films and watch short clips that match your taste.",
+    "project": "Educational project.",
     "navigation": "Explore",
     "account": "Account",
     "rights": "All rights reserved."

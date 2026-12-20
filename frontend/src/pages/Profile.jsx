@@ -1,15 +1,16 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Pencil, Share2, UserPlus } from 'lucide-react'
-import { Failure, State, ValidatedForm } from '../components/Common'
-import { Grid, History } from '../components/Movies'
+import { Failure, State } from '../components/Common'
+import { Grid } from '../components/Movies'
 import { Button, Input } from '../components/ui/Controls'
 import { useData, useLibrary, useSession, useWrite } from '../Session'
-import { SubscriptionStatus } from './Subscription'
 import styles from './Profile.module.css'
 
+const ProfileSettings = lazy(() => import('./ProfileSettings'))
+const ProfileOverview = lazy(() => import('./ProfileOverview'))
 const themes = ['wine', 'night', 'forest', 'amber']
 const sections = ['overview', 'ratings', 'watchlist', 'comments', 'settings']
 
@@ -24,6 +25,9 @@ function Avatar({ name, url }) {
 function ProfileCover({ person, children, tools }) {
   return (
     <section className={styles.cover} data-theme={person.theme}>
+      <div className={styles.film} aria-hidden="true">
+        {Array.from({length: 5}, (_,i) => <span key={i} />)}
+      </div>
       {tools && <div className={styles.coverTools}>{tools}</div>}
       <div className={styles.identity}>
         <Avatar name={person.display_name} url={person.avatar_url} />
@@ -104,77 +108,6 @@ function Suggestions({ entries }) {
   )
 }
 
-function ProfileSettings() {
-  const { user, edit, logout, lang, changeLanguage } = useSession()
-  const { t } = useTranslation()
-  return (
-    <>
-      <AvatarSettings />
-      <ValidatedForm className="panel stack" onSubmit={(event) => {
-        event.preventDefault()
-        edit.mutate({ ...Object.fromEntries(new FormData(event.currentTarget)), language: lang })
-      }}>
-        <Input label={t('email')} value={user.email} readOnly />
-        <Input label={t('name')} name="display_name" defaultValue={user.display_name} required maxLength={120} pattern={'.*\\S.*'} />
-        <label>{t('profilePage.bio')}<textarea name="bio" maxLength={240} defaultValue={user.bio} /></label>
-        <label>
-          {t('preferred')}
-          <select value={lang} onChange={(event) => changeLanguage(event.target.value)}>
-            <option value="kk">Қазақша</option>
-            <option value="ru">Русский</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <div className="row">
-          <Button variant="accent" type="submit" disabled={edit.isPending}>{t('apply')}</Button>
-          {edit.isSuccess && <span role="status">{t('saved')}</span>}
-        </div>
-      </ValidatedForm>
-      <SubscriptionStatus />
-      <div className="row"><Button onClick={() => logout.mutate()}>{t('logout')}</Button></div>
-    </>
-  )
-}
-
-function AvatarSettings() {
-  const { user, call } = useSession()
-  const { t } = useTranslation()
-  const cache = useQueryClient()
-  const [file, setFile] = useState(null)
-  const write = useMutation({
-    mutationFn: (image) => call('me/avatar', image ? { method: 'PUT', file: image } : { method: 'DELETE' }),
-    onSuccess: (profile) => {
-      cache.setQueryData(['me'], profile)
-      cache.invalidateQueries({ queryKey: ['profiles/' + profile.id] })
-      setFile(null)
-    },
-  })
-  const tooLarge = file?.size > 3 * 1024 * 1024
-  return (
-    <section className="panel stack">
-      <h2>{t('profilePage.avatar')}</h2>
-      <div className="row">
-        <Avatar name={user.display_name} url={user.avatar_url} />
-        <Input key={user.avatar_url ?? 'default'} label={t('profilePage.chooseAvatar')} type="file"
-          accept="image/jpeg,image/png,image/webp" onChange={(e) => {
-            write.reset()
-            setFile(e.target.files[0] ?? null)
-          }} />
-      </div>
-      <div className="row">
-        <Button variant="accent" disabled={!file || tooLarge || write.isPending} onClick={() => write.mutate(file)}>
-          {t('profilePage.saveAvatar')}
-        </Button>
-        {user.avatar_url && <Button disabled={write.isPending} onClick={() => write.mutate(null)}>
-          {t('profilePage.removeAvatar')}
-        </Button>}
-        {write.isSuccess && <span role="status">{t('saved')}</span>}
-      </div>
-      <Failure error={tooLarge ? { code: 'avatar_too_large' } : write.error} />
-    </section>
-  )
-}
-
 function SavedTitles() {
   const items = useLibrary('watchlist')
   return <State query={items} empty={!items.data?.length}><Grid movies={items.data ?? []} /></State>
@@ -239,10 +172,19 @@ export function Profile() {
           </Link>
         ))}
       </nav>
-      {tab === 'overview' && <><Suggestions entries={stats?.suggestions} /><History /></>}
+      {tab === 'overview' && (
+        <Suspense fallback={<p role="status">{t('loading')}</p>}>
+          <ProfileOverview stats={stats} />
+          <Suggestions entries={stats?.suggestions} />
+        </Suspense>
+      )}
       {tab === 'watchlist' && <SavedTitles />}
       {(tab === 'ratings' || tab === 'comments') && <FeedbackList key={tab} section={tab} />}
-      {tab === 'settings' && <ProfileSettings />}
+      {tab === 'settings' && (
+        <Suspense fallback={<p role="status">{t('loading')}</p>}>
+          <ProfileSettings Avatar={Avatar} />
+        </Suspense>
+      )}
     </div>
   )
 }

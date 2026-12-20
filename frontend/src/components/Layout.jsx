@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import {
   House,
@@ -10,8 +11,10 @@ import {
   UsersRound,
   Crown,
   Search,
-  Film,
-  Shield,
+  PanelLeftOpen,
+  PanelLeftClose,
+  ChevronRight,
+  ChevronDown,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSession } from '../Session'
@@ -31,14 +34,27 @@ const nav = [
   ['profile', UserRound, 'profile'],
   ['friends', UsersRound, 'friends'],
 ]
-function Sidebar() {
+function Sidebar({ collapsed, toggle }) {
   const { t } = useTranslation()
+  const label = t(collapsed ? 'expandSidebar' : 'collapseSidebar')
   return (
     <aside className={s.side}>
-      <Link className={s.brand} to="/">
-        <Film /> <span>KinoLog</span>
-      </Link>
-      <nav aria-label={t('nav')}>
+      <div className={s.top}>
+        <Link className={s.brand} aria-label="CineMatch" to="/">
+          <img src="/cine.svg" width="32" height="32" alt="" /> <span>CineMatch</span>
+        </Link>
+        <button
+          className={s.expand}
+          aria-label={label}
+          title={label}
+          aria-expanded={!collapsed}
+          aria-controls="site-nav"
+          onClick={toggle}
+        >
+          {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+        </button>
+      </div>
+      <nav id="site-nav" aria-label={t('nav')}>
         {nav.map(([url, Icon, key]) => (
           <div key={key}>
             {key === 'watchlist' && <small>{t('library')}</small>}
@@ -49,14 +65,15 @@ function Sidebar() {
           </div>
         ))}
       </nav>
-      <Link to="/subscription" title="Premium" className={s.premium}>
+      <NavLink to="/subscription" aria-label="Premium" title="Premium" className={s.premium}>
         <Crown />
         <span>
           Premium
           <br />
           <small>{t('demo')}</small>
         </span>
-      </Link>
+        <ChevronRight size={16} />
+      </NavLink>
     </aside>
   )
 }
@@ -84,14 +101,46 @@ export function Language() {
     </>
   )
 }
+function Avatar({ user }) {
+  const [failed, setFailed] = useState(null)
+  const initials = user.display_name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join('')
+    .toUpperCase()
+  return (
+    <span className={s.avatar} aria-hidden="true">
+      {user.avatar_url && user.avatar_url !== failed ? (
+        <img src={user.avatar_url} alt="" onError={() => setFailed(user.avatar_url)} />
+      ) : (
+        initials
+      )}
+    </span>
+  )
+}
+
 function Header() {
+  const menu = useRef(null)
+  useEffect(() => {
+    function dismiss(event) {
+      if (menu.current?.open && !menu.current.contains(event.target)) menu.current.open = false
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [])
   const { t } = useTranslation(),
     { user, logout } = useSession(),
     go = useNavigate()
   return (
     <header className={s.header}>
       <Link to="/" className={s.mobileBrand}>
-        <Film size={18} /> KinoLog
+        <img src="/cine.svg" width="32" height="32" alt="" /> CineMatch
       </Link>
       <form
         onSubmit={(e) => {
@@ -100,12 +149,7 @@ function Header() {
         }}
       >
         <Search size={19} />
-        <input
-          name="q"
-          maxLength={100}
-          aria-label={t('search')}
-          placeholder={t('find')}
-        />
+        <input name="q" maxLength={100} aria-label={t('search')} placeholder={t('find')} />
       </form>
       <Link className={s.mobilePlan} to="/subscription" aria-label="Premium">
         <Crown size={18} />
@@ -118,13 +162,20 @@ function Header() {
         </Button>
       ) : (
         <details
+          ref={menu}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              menu.current.open = false
+              menu.current.querySelector('summary').focus()
+            }
+          }}
           onClick={(e) => {
             if (e.target.closest('a,button')) e.currentTarget.open = false
           }}
         >
-          <summary>
-            <UserRound size={18} />
-            <span>{user.display_name}</span>
+          <summary aria-label={t('profile') + ' · ' + user.display_name} title={user.display_name}>
+            <Avatar user={user} />
+            <ChevronDown size={16} aria-hidden="true" />
           </summary>
           <section>
             <Link to="/profile">{t('profile')}</Link>
@@ -138,13 +189,37 @@ function Header() {
     </header>
   )
 }
+const tabletQuery = '(max-width: 1050px)'
+
+function useSidebar() {
+  const [tablet, setTablet] = useState(() => matchMedia(tabletQuery).matches)
+  const [choices, setChoices] = useState(() => ({
+    desktop: localStorage.getItem('cinematch.sidebar.desktop') === 'collapsed',
+    tablet: localStorage.getItem('cinematch.sidebar.tablet') !== 'expanded',
+  }))
+  useEffect(() => {
+    const media = matchMedia(tabletQuery)
+    const resize = () => setTablet(media.matches)
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+  const size = tablet ? 'tablet' : 'desktop'
+  const collapsed = choices[size]
+  function toggle() {
+    setChoices({ ...choices, [size]: !collapsed })
+    localStorage.setItem('cinematch.sidebar.' + size, collapsed ? 'expanded' : 'collapsed')
+  }
+  return { collapsed, toggle }
+}
+
 export function AppLayout() {
+  const sidebar = useSidebar()
   const player = useMatch('/watch/:clipId')
   const admin = useMatch('/admin/*')
   const showFooter = !player && !admin
   return (
-    <div className={s.shell}>
-      <Sidebar />
+    <div className={s.shell} data-collapsed={sidebar.collapsed}>
+      <Sidebar {...sidebar} />
       <div className={showFooter ? s.withFooter : undefined}>
         <Header />
         <main>
@@ -164,8 +239,8 @@ export function AuthLayout() {
     <main className={s.auth}>
       <div className="row">
         <Link to="/" className={s.brand}>
-          <Film />
-          KinoLog
+          <img src="/cine.svg" width="32" height="32" alt="" />
+          CineMatch
         </Link>
         <Language />
       </div>

@@ -64,6 +64,7 @@ class GenreSummary(BaseModel):
 
 
 class MovieSummary(BaseModel):
+    has_video: bool
     kind: CatalogKind
     creator: str | None = None
     poster_url: str | None = None
