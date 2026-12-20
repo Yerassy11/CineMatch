@@ -27,6 +27,7 @@ def movie_summary(row: DictRow, lang: Language) -> MovieSummary:
 def clip_summary(row: DictRow, lang: Language) -> ClipSummary:
     return ClipSummary(
         premium_only=row["premium_only"],
+        is_trailer=row["is_trailer"],
         id=row["id"], movie_id=row["movie_id"], title=localized(row, "title", lang),
         duration_seconds=row["duration_seconds"],
         stream_url=f"/api/v1/clips/{row['id']}/stream",

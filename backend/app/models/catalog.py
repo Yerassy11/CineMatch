@@ -24,6 +24,7 @@ class MovieInput(Input):
     kind: CatalogKind = "movie"
     creator: ShortText | None = None
     poster_filename: PosterFilename | None = None
+    backdrop_filename: PosterFilename | None = None
     title_en: ShortText
     title_ru: ShortText
     description_en: Description
@@ -36,6 +37,7 @@ class MovieInput(Input):
 
 class ClipInput(Input):
     premium_only: bool = False
+    is_trailer: bool = False
     movie_id: RecordId
     title_en: ShortText
     title_ru: ShortText
@@ -74,6 +76,7 @@ class MovieSummary(BaseModel):
 
 class ClipSummary(BaseModel):
     premium_only: bool
+    is_trailer: bool = False
     id: int
     movie_id: int
     title: str
@@ -82,6 +85,7 @@ class ClipSummary(BaseModel):
 
 
 class MovieDetail(MovieSummary):
+    backdrop_url: str | None = None
     clips: list[ClipSummary]
 
 

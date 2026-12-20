@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Bookmark, Film, Play } from 'lucide-react'
@@ -134,11 +135,24 @@ export function Watchlist() {
     </>
   )
 }
-export function MovieHeader({ movie, children }) {
+export function MovieHeader({ movie, backdropUrl, children }) {
   const { t } = useTranslation()
+  const [failedBackdrop, setFailedBackdrop] = useState(null)
+  const backdrop = backdropUrl && backdropUrl !== failedBackdrop ? backdropUrl : null
+
   return (
-    <header className={s.hero}>
-      <Poster movie={movie} loading="eager" />
+    <header className={s.hero} data-layout={backdrop ? 'backdrop' : undefined}>
+      {backdrop ? (
+        <img
+          className={s.backdrop}
+          src={backdrop}
+          alt=""
+          fetchPriority="high"
+          onError={() => setFailedBackdrop(backdrop)}
+        />
+      ) : (
+        <Poster movie={movie} loading="eager" />
+      )}
       <div className={s.summary}>
         <MovieMeta movie={movie} />
         <h1>{movie.title}</h1>

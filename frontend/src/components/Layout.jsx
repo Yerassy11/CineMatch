@@ -171,19 +171,3 @@ export function AuthLayout() {
     </main>
   )
 }
-export function AdminLayout() {
-  const { t } = useTranslation()
-  return (
-    <>
-      <h1>{t('admin')}</h1>
-      <nav className="row">
-        {['movies', 'genres', 'clips'].map((k) => (
-          <NavLink className="chip" key={k} to={k}>
-            {t(k)}
-          </NavLink>
-        ))}
-      </nav>
-      <Outlet />
-    </>
-  )
-}

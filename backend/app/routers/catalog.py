@@ -52,17 +52,32 @@ async def movie(movie_id: PathId, db: Db, lang: Locale) -> MovieDetail:
     if row is None:
         raise ApiError(404, "movie_not_found")
     clips = await db.execute("SELECT * FROM clips WHERE movie_id = %s ORDER BY id", (movie_id,))
-    return MovieDetail(**movie_summary(row, lang).model_dump(), clips=[clip_summary(c, lang) async for c in clips])
+    return MovieDetail(
+        **movie_summary(row, lang).model_dump(),
+        backdrop_url=f"/api/v1/movies/{movie_id}/backdrop" if row["backdrop_filename"] else None,
+        clips=[clip_summary(c, lang) async for c in clips],
+    )
 
 
 @router.get("/movies/{movie_id}/poster", response_class=FileResponse)
 async def poster(movie_id: PathId, pool: Pool) -> FileResponse:
+    return await movie_image(movie_id, pool, "poster_filename")
+
+
+@router.get("/movies/{movie_id}/backdrop", response_class=FileResponse)
+async def backdrop(movie_id: PathId, pool: Pool) -> FileResponse:
+    return await movie_image(movie_id, pool, "backdrop_filename")
+
+
+async def movie_image(movie_id: int, pool: Pool, field: str) -> FileResponse:
     async with pool.connection() as db:
-        cursor = await db.execute("SELECT poster_filename FROM movies WHERE id = %s", (movie_id,))
+        cursor = await db.execute(
+            "SELECT poster_filename, backdrop_filename FROM movies WHERE id = %s", (movie_id,),
+        )
         row = await cursor.fetchone()
-    if row is None or not row["poster_filename"]:
+    if row is None or not row[field]:
         raise ApiError(404, "poster_not_found")
-    path = await run_in_threadpool(find_poster, row["poster_filename"])
+    path = await run_in_threadpool(find_poster, row[field])
     return FileResponse(path, media_type=POSTER_TYPES[path.suffix], headers={"X-Content-Type-Options": "nosniff"})
 
 

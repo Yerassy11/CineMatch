@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { RotateCcw, RotateCw, Square, Lock, Play } from 'lucide-react'
+import { RotateCcw, RotateCw, Square, Lock, Play, Maximize, Volume2, VolumeX } from 'lucide-react'
 import { useData, useSession, useLibrary } from '../Session'
 import { State, Failure } from '../components/Common'
 import { Button } from '../components/ui/Controls'
 import { active, position } from '../api/utils'
+import { roomPosition } from './useWatchRoom'
 import s from './Player.module.css'
 
-function Video({ clip, start, retry }) {
+function Video({ clip, start, retry, room }) {
   const { call, user } = useSession(),
     { t } = useTranslation(),
     cache = useQueryClient()
@@ -23,6 +24,15 @@ function Video({ clip, start, retry }) {
     interacted = useRef(false),
     last = useRef(0),
     queue = useRef(Promise.resolve())
+  const restoredConnection = useRef(null)
+  const autoplayBlocked = useRef(false)
+  const [blocked, setBlocked] = useState(false)
+  const [muted, setMuted] = useState(false)
+  const roomState = room?.state
+  const connectionId = room?.connectionId
+  const roomConnected = room?.connected
+  const isHost = room?.host
+  const guest = Boolean(room && !isHost)
   useEffect(() => {
     if (!clip.premium_only) return
     const controller = new AbortController()
@@ -48,10 +58,48 @@ function Video({ clip, start, retry }) {
 
   useEffect(() => {
     const video = videoRef.current
-    if (ready && start && video && !interacted.current && video.paused && video.currentTime === 0) {
+    if (!roomState && ready && start && video && !interacted.current && video.paused && video.currentTime === 0) {
       video.currentTime = Math.min(start, video.duration)
     }
-  }, [ready, start])
+  }, [ready, start, roomState])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (roomState && !roomConnected) video?.pause()
+  }, [roomState, roomConnected])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!ready || !video || !roomState || !roomConnected || !Number.isFinite(video.duration)) return
+    if (isHost && restoredConnection.current === connectionId) return
+
+    function sync() {
+      const target = roomPosition(roomState, video.duration)
+      const playing = roomState.playing && target < video.duration
+      if (!playing && !video.paused) video.pause()
+      if (Math.abs(video.currentTime - target) > (playing ? 1.2 : 0.2) && !video.seeking) {
+        video.currentTime = target
+      }
+      if (playing && video.paused && !autoplayBlocked.current) {
+        video.play().catch((error) => {
+          if (error.name === 'NotAllowedError') {
+            autoplayBlocked.current = true
+            setBlocked(true)
+          }
+        })
+      }
+    }
+
+    restoredConnection.current = connectionId
+    sync()
+    if (isHost) return
+    const timer = setInterval(sync, 1200)
+    return () => clearInterval(timer)
+  }, [ready, roomState, roomConnected, isHost, connectionId])
+
+  function publish(video, playing) {
+    if (room?.host && room.connected) room.send({ type: 'playback', position: video.currentTime, playing })
+  }
 
   function save(video, end = false) {
     if (!user || !video.readyState) return
@@ -95,11 +143,18 @@ function Video({ clip, start, retry }) {
     video.currentTime = 0
     load(false)
     save(video)
+    publish(video, false)
   }
 
   async function play() {
     try {
+      const video = videoRef.current
+      if (guest && roomState?.playing && video?.readyState) {
+        video.currentTime = roomPosition(roomState, video.duration)
+      }
       await videoRef.current?.play()
+      autoplayBlocked.current = false
+      setBlocked(false)
     } catch (playError) {
       if (playError.name !== 'AbortError') fail(true)
     }
@@ -121,12 +176,16 @@ function Video({ clip, start, retry }) {
           <video
             ref={videoRef}
             aria-label={clip.title}
-            controls
+            controls={!room || (isHost && roomConnected)}
             playsInline
+            muted={guest && muted}
             preload="metadata"
             src={url}
             onError={() => fail(true)}
-            onWaiting={() => load(true)}
+            onWaiting={({ currentTarget: video }) => {
+              load(true)
+              if (!video.paused) publish(video, false)
+            }}
             onCanPlay={() => load(false)}
             onLoadedMetadata={() => {
               setReady(true)
@@ -137,41 +196,67 @@ function Video({ clip, start, retry }) {
               setStarted(true)
               last.current = Date.now()
             }}
+            onPlaying={({ currentTarget: video }) => publish(video, true)}
             onSeeking={() => { interacted.current = true }}
+            onSeeked={({ currentTarget: video }) => publish(video, !video.paused && !video.ended)}
+            onRateChange={({ currentTarget: video }) => {
+              if (room && video.playbackRate !== 1) video.playbackRate = 1
+            }}
             onTimeUpdate={({ currentTarget: video }) => {
               if (!video.paused && Date.now() - last.current >= 8000) save(video)
             }}
             onPause={({ currentTarget: video }) => {
               load(false)
               if (!video.ended && video.currentTime > 0) save(video)
+              publish(video, false)
             }}
-            onEnded={({ currentTarget: video }) => save(video, true)}
+            onEnded={({ currentTarget: video }) => {
+              save(video, true)
+              publish(video, false)
+            }}
           />
         )}
-        {url && !started && (
+        {url && (!room || roomConnected) && ((!guest && (!started || blocked)) || (guest && blocked && roomState.playing)) && (
           <Button variant="accent" className={s.play} onClick={play}>
             <Play size={18} aria-hidden="true" />
-            {t('play')}
+            {t(guest ? 'watchTogether.enablePlayback' : 'play')}
           </Button>
         )}
         {loading && (!url || started) && <span className={s.loading} role="status">{t('loading')}</span>}
       </div>
+      {guest ? (
+        <div className={s.toolbar} role="group" aria-label={t('playback.controls')}>
+          <button type="button" disabled={!ready} onClick={() => setMuted((value) => !value)}
+            aria-label={t(muted ? 'watchTogether.unmute' : 'watchTogether.mute')}>
+            {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
+          </button>
+          <button type="button" disabled={!ready} onClick={() => {
+            const video = videoRef.current
+            if (video?.requestFullscreen) video.requestFullscreen().catch(() => {})
+            else video?.webkitEnterFullscreen?.()
+          }} aria-label={t('watchTogether.fullscreen')}>
+            <Maximize size={17} aria-hidden="true" />
+          </button>
+          <small>{t('watchTogether.hostControls')}</small>
+        </div>
+      ) : (
       <div className={s.toolbar} role="group" aria-label={t('playback.controls')}>
-        <button type="button" disabled={!ready} onClick={() => seekBy(-5)} aria-label={t('playback.back')} title={t('playback.back')}>
+        <button type="button" disabled={!ready || (room && !roomConnected)} onClick={() => seekBy(-5)} aria-label={t('playback.back')} title={t('playback.back')}>
           <RotateCcw size={16} aria-hidden="true" /> −5 {t('playback.seconds')}
         </button>
-        <button type="button" disabled={!ready} onClick={stop}>
+        <button type="button" disabled={!ready || (room && !roomConnected)} onClick={stop}>
           <Square size={14} fill="currentColor" aria-hidden="true" /> {t('playback.stop')}
         </button>
-        <button type="button" disabled={!ready} onClick={() => seekBy(5)} aria-label={t('playback.forward')} title={t('playback.forward')}>
+        <button type="button" disabled={!ready || (room && !roomConnected)} onClick={() => seekBy(5)} aria-label={t('playback.forward')} title={t('playback.forward')}>
           <RotateCw size={16} aria-hidden="true" /> +5 {t('playback.seconds')}
         </button>
       </div>
+      )}
       <Failure error={saveError} />
     </>
   )
 }
-export function ClipPlayback({ clip }) {
+export function ClipPlayback({ clip, room }) {
   const { user } = useSession(),
     { t } = useTranslation(),
     { pathname, search } = useLocation()
@@ -207,6 +292,7 @@ export function ClipPlayback({ clip }) {
       <Video
         key={`${user?.id}:${attempt}`}
         clip={clip}
+        room={room}
         start={saved?.position_seconds}
         retry={() => setAttempt((value) => value + 1)}
       />

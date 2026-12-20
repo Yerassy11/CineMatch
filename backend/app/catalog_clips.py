@@ -16,6 +16,7 @@ class CatalogClip:
     poster_filename: str
     creator: str
     previous_filename: str | None = None
+    is_trailer: bool = False
 
 
 ANIMATION_CLIPS = (
@@ -80,6 +81,38 @@ GOOD_WILL_HUNTING = CatalogClip(
     creator="Gus Van Sant",
 )
 
+INTERSTELLAR = CatalogClip(
+    titles=("Interstellar", "Интерстеллар", "Интерстеллар"),
+    descriptions=(
+        "A former pilot leads a voyage beyond the solar system to find a new home for humanity.",
+        "Бывший пилот отправляется за пределы Солнечной системы на поиски нового дома для человечества.",
+        "Бұрынғы ұшқыш адамзатқа жаңа мекен іздеп, Күн жүйесінен тыс сапарға шығады.",
+    ),
+    year=2014,
+    clip_titles=("Trailer", "Трейлер", "Трейлер"),
+    filename="interstellar.mp4",
+    duration_seconds=147,
+    poster_filename="interstellar.webp",
+    creator="Christopher Nolan",
+    is_trailer=True,
+)
+
+OPPENHEIMER = CatalogClip(
+    titles=("Oppenheimer", "Оппенгеймер", "Оппенгеймер"),
+    descriptions=(
+        "Physicist J. Robert Oppenheimer leads a secret wartime project that changes his life and the world.",
+        "Физик Роберт Оппенгеймер руководит секретным военным проектом, который меняет его жизнь и мир.",
+        "Физик Роберт Оппенгеймер өз өмірі мен әлемді өзгертетін құпия әскери жобаны басқарады.",
+    ),
+    year=2023,
+    clip_titles=("Trailer", "Трейлер", "Трейлер"),
+    filename="openheimer.mp4",
+    duration_seconds=187,
+    poster_filename="opengeimer.jpeg",
+    creator="Christopher Nolan",
+    is_trailer=True,
+)
+
 
 def available_poster(filename: str) -> str | None:
     try:
@@ -97,12 +130,17 @@ def import_catalog_clips() -> None:
             find_media(entry.filename)
         except ApiError:
             raise SystemExit(f"Missing media file: {entry.filename}") from None
-    try:
-        find_media(GOOD_WILL_HUNTING.filename)
-    except ApiError:
-        pass
-    else:
-        entries.append((GOOD_WILL_HUNTING, ("Drama", "Драма", "Драма")))
+    local_entries = (
+        (GOOD_WILL_HUNTING, ("Drama", "Драма", "Драма")),
+        (INTERSTELLAR, ("Science Fiction", "Научная фантастика", "Ғылыми фантастика")),
+        (OPPENHEIMER, ("Drama", "Драма", "Драма")),
+    )
+    for entry, genre_names in local_entries:
+        try:
+            find_media(entry.filename)
+        except ApiError:
+            continue
+        entries.append((entry, genre_names))
 
     with connect() as db:
         # Concurrent imports must agree on the movie and clip IDs.
@@ -148,11 +186,24 @@ def import_catalog_clips() -> None:
                     (entry.filename, movie["id"], entry.previous_filename, entry.filename),
                 )
             db.execute(
-                """INSERT INTO clips (movie_id, title_en, title_ru, title_kk, filename, duration_seconds)
-                SELECT %s, %s, %s, %s, %s, %s
+                """INSERT INTO clips (movie_id, title_en, title_ru, title_kk, filename, duration_seconds, is_trailer)
+                SELECT %s, %s, %s, %s, %s, %s, %s
                 WHERE NOT EXISTS (SELECT 1 FROM clips WHERE movie_id = %s AND filename = %s)""",
-                (movie["id"], *entry.clip_titles, entry.filename, entry.duration_seconds,
+                (movie["id"], *entry.clip_titles, entry.filename, entry.duration_seconds, entry.is_trailer,
                  movie["id"], entry.filename),
             )
+
+        for entry, filename in (
+            (INTERSTELLAR, "interstellar-poster.jpg"),
+            (GOOD_WILL_HUNTING, "will-hunting-backdrop.webp"),
+        ):
+            backdrop = available_poster(filename)
+            if backdrop:
+                db.execute(
+                    """UPDATE movies SET backdrop_filename = %s
+                    WHERE kind = 'movie' AND release_year = %s AND lower(title_en) = lower(%s)
+                      AND backdrop_filename IS NULL""",
+                    (backdrop, entry.year, entry.titles[0]),
+                )
 
     print("Catalog clips imported: " + ", ".join(entry.titles[0] for entry, _ in entries))

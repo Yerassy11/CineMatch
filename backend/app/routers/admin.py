@@ -10,16 +10,26 @@ from ..core.security import require_admin
 from ..db.connection import Db
 from ..models.catalog import AdminClip, AdminGenre, AdminMovie, ClipInput, GenreInput, MovieInput
 from .parameters import Offset, PageSize, PathId
+from .admin_accounts import SearchTerm, router as accounts_router
 
 
 router = APIRouter(prefix="/admin", tags=["Administration"], dependencies=[Depends(require_admin)])
+router.include_router(accounts_router)
 Table = Literal["genres", "movies", "clips"]
 NOT_FOUND = {"genres": "genre_not_found", "movies": "movie_not_found", "clips": "clip_not_found"}
 
 
-async def records(db: Db, table: Table, limit: int, offset: int) -> list[dict]:
+async def records(db: Db, table: Table, limit: int, offset: int, q: str) -> list[dict]:
+    field = "name" if table == "genres" else "title"
     cursor = await db.execute(
-        f"SELECT * FROM {table} ORDER BY id DESC LIMIT %s OFFSET %s", (limit, offset),
+        f"""SELECT * FROM {table}
+            WHERE id::text = %(q)s
+              OR strpos(
+                  lower(concat_ws(' ', {field}_ru, {field}_en, {field}_kk) COLLATE pg_c_utf8),
+                  lower(%(q)s COLLATE pg_c_utf8)
+              ) > 0
+            ORDER BY id DESC LIMIT %(limit)s OFFSET %(offset)s""",
+        {"q": q.strip(), "limit": limit, "offset": offset},
     )
     return [dict(row) async for row in cursor]
 
@@ -73,8 +83,8 @@ async def delete_record(db: Db, table: Table, record_id: int) -> None:
 
 
 @router.get("/genres", response_model=list[AdminGenre])
-async def list_genres(db: Db, limit: PageSize = 30, offset: Offset = 0) -> list[dict]:
-    return await records(db, "genres", limit, offset)
+async def list_genres(db: Db, limit: PageSize = 30, offset: Offset = 0, q: SearchTerm = "") -> list[dict]:
+    return await records(db, "genres", limit, offset, q)
 
 
 @router.get("/genres/{genre_id}", response_model=AdminGenre)
@@ -102,8 +112,8 @@ async def delete_genre(genre_id: PathId, db: Db) -> None:
 
 
 @router.get("/movies", response_model=list[AdminMovie])
-async def list_movies(db: Db, limit: PageSize = 30, offset: Offset = 0) -> list[dict]:
-    return await records(db, "movies", limit, offset)
+async def list_movies(db: Db, limit: PageSize = 30, offset: Offset = 0, q: SearchTerm = "") -> list[dict]:
+    return await records(db, "movies", limit, offset, q)
 
 
 @router.get("/movies/{movie_id}", response_model=AdminMovie)
@@ -115,6 +125,8 @@ async def get_movie(movie_id: PathId, db: Db) -> dict:
 async def create_movie(data: MovieInput, db: Db) -> dict:
     if data.poster_filename:
         await run_in_threadpool(find_poster, data.poster_filename)
+    if data.backdrop_filename:
+        await run_in_threadpool(find_poster, data.backdrop_filename)
     saved = await write_record(db, "movies", data)
     await db.commit()
     return saved
@@ -124,6 +136,8 @@ async def create_movie(data: MovieInput, db: Db) -> dict:
 async def update_movie(movie_id: PathId, data: MovieInput, db: Db) -> dict:
     if data.poster_filename:
         await run_in_threadpool(find_poster, data.poster_filename)
+    if data.backdrop_filename:
+        await run_in_threadpool(find_poster, data.backdrop_filename)
     saved = await write_record(db, "movies", data, movie_id)
     await db.commit()
     return saved
@@ -135,8 +149,8 @@ async def delete_movie(movie_id: PathId, db: Db) -> None:
 
 
 @router.get("/clips", response_model=list[AdminClip])
-async def list_clips(db: Db, limit: PageSize = 30, offset: Offset = 0) -> list[dict]:
-    return await records(db, "clips", limit, offset)
+async def list_clips(db: Db, limit: PageSize = 30, offset: Offset = 0, q: SearchTerm = "") -> list[dict]:
+    return await records(db, "clips", limit, offset, q)
 
 
 @router.get("/clips/{clip_id}", response_model=AdminClip)

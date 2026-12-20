@@ -6,6 +6,10 @@
   gap: clamp(26px, 4vw, 48px);
 }
 
+.details[data-wide='true'] {
+  max-width: 1280px;
+}
+
 .section {
   display: grid;
   gap: 16px;

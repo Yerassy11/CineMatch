@@ -141,6 +141,84 @@
   gap: 10px;
 }
 
+.hero[data-layout='backdrop'] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(380px, 42vw, 560px);
+  padding: clamp(24px, 5vw, 68px);
+  align-content: end;
+  justify-items: start;
+  gap: 25px;
+  background: #131316;
+  text-align: left;
+}
+
+.backdrop {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 76%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% center;
+  mask-image: linear-gradient(to right, transparent 2%, #000 48%);
+}
+
+.hero[data-layout='backdrop']::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(to top, #131316ee, transparent 68%);
+}
+
+.hero[data-layout='backdrop'] .summary {
+  max-width: min(48%, 520px);
+  justify-items: start;
+}
+
+.hero[data-layout='backdrop'] h1 {
+  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+  text-wrap: initial;
+}
+
+.hero[data-layout='backdrop'] .credit,
+.hero[data-layout='backdrop'] .actions {
+  justify-content: start;
+}
+
+@media (max-width: 760px) {
+  .hero[data-layout='backdrop'] {
+    min-height: 0;
+    gap: 18px;
+    padding: 0 20px 24px;
+  }
+
+  .backdrop {
+    position: relative;
+    z-index: auto;
+    width: calc(100% + 40px);
+    max-width: none;
+    height: auto;
+    margin-inline: -20px;
+    aspect-ratio: 16 / 9;
+    object-position: center;
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  }
+
+  .hero[data-layout='backdrop'] .summary {
+    position: relative;
+    max-width: 100%;
+    margin-top: -32px;
+  }
+
+  .hero[data-layout='backdrop'] h1 {
+    font-size: clamp(1.8rem, 7vw, 2.9rem);
+    text-wrap: balance;
+  }
+}
+
 @media (max-width: 480px) {
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr));

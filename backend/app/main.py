@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from .core.config import settings
 from .core.localization import MESSAGES, ApiError, select_language
 from .db.connection import Db, connection_pool, initialize
-from .routers import accounts, admin, assistant, auth, catalog, friends, profile, subscriptions
+from .routers import accounts, admin, assistant, auth, catalog, friends, profile, subscriptions, watch_rooms
 
 
 @asynccontextmanager
@@ -49,7 +49,7 @@ async def language_headers(request: Request, call_next):
     if path.startswith("/api/v1/"):
         response.headers["Content-Language"] = language
         response.headers.add_vary_header("Accept-Language")
-        if path.startswith(("/api/v1/me", "/api/v1/auth", "/api/v1/admin", "/api/v1/assistant", "/api/v1/users")) or path.endswith("/stream"):
+        if path.startswith(("/api/v1/me", "/api/v1/auth", "/api/v1/admin", "/api/v1/assistant", "/api/v1/users", "/api/v1/rooms")) or path.endswith("/stream"):
             response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -97,5 +97,5 @@ async def health(db: Db) -> dict[str, str]:
     return {"status": "ok"}
 
 
-for router in (catalog.router, auth.router, accounts.router, admin.router, subscriptions.router, assistant.router, friends.router, profile.router):
+for router in (catalog.router, auth.router, accounts.router, admin.router, subscriptions.router, assistant.router, friends.router, profile.router, watch_rooms.router):
     app.include_router(router, prefix="/api/v1")

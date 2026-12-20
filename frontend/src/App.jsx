@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Session, Guard } from './Session'
-import { AppLayout, AuthLayout, AdminLayout } from './components/Layout'
+import { AppLayout, AuthLayout } from './components/Layout'
 import { History, Watchlist } from './components/Movies'
 import { Catalog, Search } from './pages/Catalog'
 import Details from './pages/Details'
@@ -10,8 +10,11 @@ import { Profile, PublicProfile } from './pages/Profile'
 import { Payment, Subscription } from './pages/Subscription'
 import Friends from './pages/Friends'
 import Admin from './pages/Admin'
+import { AdminLayout, AdminOverview } from './pages/AdminWorkspace'
+import { AdminUsers, AdminSubscriptions } from './pages/AdminUsers'
 import Player from './pages/Player'
 import Assistant from './pages/Assistant'
+import WatchTogether from './pages/WatchTogether'
 export default function App() {
   const { t } = useTranslation()
   return (
@@ -32,6 +35,7 @@ export default function App() {
           <Route path="subscription" element={<Subscription />} />
           <Route path="profiles/:userId" element={<PublicProfile />} />
           <Route element={<Guard />}>
+            <Route path="rooms/:roomId" element={<WatchTogether />} />
             <Route path="profile" element={<Profile />} />
             <Route path="profile/subscription" element={<Subscription />} />
             <Route path="payment/:checkoutId" element={<Payment />} />
@@ -42,7 +46,7 @@ export default function App() {
           </Route>
           <Route element={<Guard admin />}>
             <Route path="admin" element={<AdminLayout />}>
-              <Route index element={<Navigate replace to="movies" />} />
+              <Route index element={<AdminOverview />} />
               {['movies', 'genres', 'clips'].map((kind) => (
                 <Route
                   key={kind}
@@ -50,6 +54,8 @@ export default function App() {
                   element={<Admin key={kind} kind={kind} />}
                 />
               ))}
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="subscriptions" element={<AdminSubscriptions />} />
             </Route>
           </Route>
           <Route path="403" element={<h1>403 · {t('denied')}</h1>} />

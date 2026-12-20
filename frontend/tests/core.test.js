@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { destination, active, position, clock } from '../src/api/utils.js'
 import { request, ApiError } from '../src/api/client.js'
 import i18n, { languages, labels } from '../src/i18n.js'
+import { roomPosition } from '../src/pages/useWatchRoom.js'
 
 test('return path stays within the application', () => {
   for (const url of [
@@ -20,6 +21,12 @@ test('integer progress never exceeds duration', () => {
   assert.equal(position(18, 9), 9)
   assert.equal(position(8.8, 9, true), 9)
   assert.equal(clock(127), '2:07')
+})
+test('room playback advances from the received clock and stops at the video duration', () => {
+  const state = { position: 5, playing: true, receivedAt: 2000 }
+  assert.equal(roomPosition(state, 10, 3500), 6.5)
+  assert.equal(roomPosition(state, 10, 9000), 10)
+  assert.equal(roomPosition({ ...state, playing: false }, 10, 9000), 5)
 })
 test('only unexpired premium grants access', () => {
   const expires_at = new Date(Date.now() + 60000).toISOString()

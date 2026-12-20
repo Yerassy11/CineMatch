@@ -6,18 +6,22 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useData, useWrite } from '../Session'
 import { Input, Button } from '../components/ui/Controls'
 import { Failure, State } from '../components/Common'
+import { AdminConfirmation, AdminTable, useAdminRows } from './AdminWorkspace'
+import { clock } from '../api/utils'
+import s from './Admin.module.css'
 function Editor({ kind, record, close, submit, busy }) {
   const { t } = useTranslation(),
     genre = kind === 'genres',
     movie = kind === 'movies'
   const [invalid, setInvalid] = useState(false)
+  const choices = useData('admin/' + (movie ? 'genres' : 'movies'), { limit: 100 }, !genre)
   function save(e) {
     e.preventDefault()
     const data = Object.fromEntries(new FormData(e.currentTarget))
     for (const key in data) {
       data[key] = data[key].trim()
       if (!data[key]) {
-        if (!key.endsWith('_kk') && !['poster_filename', 'creator'].includes(key)) return setInvalid(true)
+        if (!key.endsWith('_kk') && !['poster_filename', 'backdrop_filename', 'creator'].includes(key)) return setInvalid(true)
         data[key] = null
         continue
       }
@@ -27,10 +31,13 @@ function Editor({ kind, record, close, submit, busy }) {
       )
         data[key] = Number(data[key])
     }
-    if (kind === 'clips') data.premium_only = !!data.premium_only
+    if (kind === 'clips') {
+      data.premium_only = !!data.premium_only
+      data.is_trailer = !!data.is_trailer
+    }
     submit(data)
   }
-  const number = (name, min, max) => (
+  const number = (name, min, max, list) => (
     <Input
       type="number"
       required
@@ -39,14 +46,15 @@ function Editor({ kind, record, close, submit, busy }) {
       name={name}
       label={t(name)}
       defaultValue={record[name]}
+      list={list}
     />
   )
   return (
-    <ValidatedForm className="panel stack" onSubmit={save}>
+    <ValidatedForm className={s.editor} onSubmit={save}>
       <h2>
         {t(record.id ? 'edit' : 'create')} · {t(kind)}
       </h2>
-      {languages.map((lang) => {
+      <div className={s.fields}>{languages.map((lang) => {
         const required = lang !== 'kk'
         const suffix =
           labels[lang] + (required ? '' : ' (' + t('optional') + ')')
@@ -74,7 +82,7 @@ function Editor({ kind, record, close, submit, busy }) {
             )}
           </div>
         )
-      })}
+      })}</div>
       {movie && (
         <>
           <label>
@@ -93,18 +101,25 @@ function Editor({ kind, record, close, submit, busy }) {
           />
           <small>{t('posterFiles')}</small>
           <Input
+            name="backdrop_filename"
+            label={t('backdropFilename')}
+            maxLength={128}
+            placeholder="backdrop.webp"
+            defaultValue={record.backdrop_filename ?? ''}
+          />
+          <Input
             name="creator"
             label={t('movieCredits.editor')}
             maxLength={120}
             defaultValue={record.creator ?? ''}
           />
           {number('release_year', 1888, 2100)}
-          {number('genre_id', 1)}
+          {number('genre_id', 1, 'catalog-references')}
         </>
       )}
       {kind === 'clips' && (
         <>
-          {number('movie_id', 1)}
+          {number('movie_id', 1, 'catalog-references')}
           {number('duration_seconds', 1, 86400)}
           <Input
             label={t('filename')}
@@ -123,7 +138,18 @@ function Editor({ kind, record, close, submit, busy }) {
             />{' '}
             Premium
           </label>
+          <label>
+            <input name="is_trailer" type="checkbox" defaultChecked={record.is_trailer} />{' '}
+            {t('playback.trailer')}
+          </label>
         </>
+      )}
+      {!genre && (
+        <datalist id="catalog-references">
+          {choices.data?.map((row) => (
+            <option key={row.id} value={row.id}>{row.name_ru || row.title_ru}</option>
+          ))}
+        </datalist>
       )}
       {invalid && <p role="alert">{t('invalid')}</p>}
       <div className="row">
@@ -139,27 +165,31 @@ function Editor({ kind, record, close, submit, busy }) {
 }
 export default function Admin({ kind }) {
   const { t } = useTranslation(),
-    [page, set] = useState(0),
     [record, open] = useState(null),
+    [deleting, setDeleting] = useState(null),
     cache = useQueryClient()
   const path = 'admin/' + kind,
-    limit = 20,
-    q = useData(path, { limit, offset: page * limit }),
+    list = useAdminRows(kind),
     write = useWrite(path)
   function change(method, id, body) {
-    if (method === 'DELETE' && !confirm(t('confirm') + ' #' + id + '?')) return
     write.mutate(
       { path: path + (id ? '/' + id : ''), method, body },
       {
         onSuccess: () => {
           open(null)
+          setDeleting(null)
+          if (method === 'POST' || method === 'DELETE') list.setPage(0)
           cache.invalidateQueries()
         },
       },
     )
   }
+  function itemTitle(item) {
+    return item.title_ru || item.name_ru || item.title_en || item.name_en
+  }
+
   return (
-    <>
+    <div className={s.section}>
       <Failure error={write.error} />
       {record ? (
         <Editor
@@ -174,46 +204,30 @@ export default function Admin({ kind }) {
         />
       ) : (
         <>
-          <Button onClick={() => open({})}>{t('create')}</Button>
-          <State query={q} empty={!q.data?.length}>
-            {q.data?.map((item) => (
-              <div className="panel row" key={item.id}>
-                <strong>
-                  #{item.id}{' '}
-                  {languages
-                    .map(
-                      (code) => item['title_' + code] || item['name_' + code],
-                    )
-                    .filter(Boolean)
-                    .join(' / ')}
-                </strong>
-                <Button className="right" onClick={() => open(item)}>
-                  {t('edit')}
-                </Button>
-                <Button
-                  variant="accent"
-                  disabled={write.isPending}
-                  onClick={() => change('DELETE', item.id)}
-                >
-                  {t('delete')}
-                </Button>
-              </div>
-            ))}
-          </State>
-          <div className="row">
-            <Button disabled={!page} onClick={() => set(page - 1)}>
-              {t('prev')}
-            </Button>
-            {page + 1}
-            <Button
-              disabled={q.data?.length !== limit}
-              onClick={() => set(page + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
+          {deleting && <AdminConfirmation busy={write.isPending} confirm={() => change('DELETE', deleting.id)}
+            cancel={() => { setDeleting(null); write.reset() }}>
+            {t('adminPanel.deleteCatalog', { name: itemTitle(deleting) })}
+          </AdminConfirmation>}
+          <AdminTable
+            title={t(kind)}
+            list={list}
+            heading={['ID', t('title'), t('adminPanel.details'), t('adminPanel.actions')]}
+            create={() => { setDeleting(null); write.reset(); open({}) }}
+            renderRow={(item) => (
+              <tr key={item.id}>
+                <td>#{item.id}</td>
+                <td><strong>{itemTitle(item)}</strong></td>
+                <td>{kind === 'movies' ? t(item.kind === 'series' ? 'seriesKind' : 'filmKind') + ' · ' + item.release_year
+                  : kind === 'clips' ? item.filename + ' · ' + clock(item.duration_seconds) : item.name_en}</td>
+                <td><div className={s.actions}>
+                  <Button disabled={write.isPending} onClick={() => { setDeleting(null); write.reset(); open(item) }}>{t('edit')}</Button>
+                  <Button disabled={write.isPending} onClick={() => { write.reset(); setDeleting(item) }}>{t('delete')}</Button>
+                </div></td>
+              </tr>
+            )}
+          />
         </>
       )}
-    </>
+    </div>
   )
 }

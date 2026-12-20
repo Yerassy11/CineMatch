@@ -51,7 +51,13 @@ def verify_password(password: str, stored_hash: str) -> tuple[bool, str | None]:
 async def optional_user(
     pool: Pool, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> DictRow | None:
-    if credentials is None or not SESSION_TOKEN.fullmatch(credentials.credentials):
+    if credentials is None:
+        return None
+    return await session_user(pool, credentials.credentials)
+
+
+async def session_user(pool: Pool, token: str) -> DictRow | None:
+    if not SESSION_TOKEN.fullmatch(token):
         return None
     async with pool.connection() as db:
         return await (await db.execute(
@@ -59,7 +65,7 @@ async def optional_user(
                 users.bio, users.theme, users.avatar_version, sessions.token_hash
             FROM sessions JOIN users ON users.id = sessions.user_id
             WHERE sessions.token_hash = %s AND sessions.expires_at > %s""",
-            (token_digest(credentials.credentials), int(time.time())),
+            (token_digest(token), int(time.time())),
         )).fetchone()
 
 
