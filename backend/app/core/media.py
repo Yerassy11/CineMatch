@@ -17,8 +17,9 @@ def find_media(filename: str) -> Path:
 
 
 def find_poster(filename: str) -> Path:
-    directory = (settings().media_dir / "posters").resolve()
-    path = (directory / filename).resolve()
-    if path.parent != directory or path.suffix not in POSTER_TYPES or not path.is_file():
-        raise ApiError(404, "poster_not_found")
-    return path
+    for directory in (settings().media_dir / "posters", DEMO_MEDIA / "posters"):
+        directory = directory.resolve()
+        path = (directory / filename).resolve()
+        if path.parent == directory and path.suffix in POSTER_TYPES and path.is_file():
+            return path
+    raise ApiError(404, "poster_not_found")

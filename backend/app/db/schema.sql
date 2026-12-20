@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS clips (
     title_en TEXT NOT NULL,
     title_ru TEXT NOT NULL,
     filename TEXT NOT NULL,
-    duration_seconds INTEGER NOT NULL CHECK (duration_seconds BETWEEN 1 AND 180)
+    duration_seconds INTEGER NOT NULL CONSTRAINT clips_playback_duration_check CHECK (duration_seconds BETWEEN 1 AND 86400)
 );
 CREATE INDEX IF NOT EXISTS clips_movie ON clips(movie_id);
 ALTER TABLE clips ADD COLUMN IF NOT EXISTS premium_only BOOLEAN NOT NULL DEFAULT FALSE;
@@ -106,9 +106,58 @@ ALTER TABLE genres ADD COLUMN IF NOT EXISTS name_kk TEXT;
 ALTER TABLE movies ADD COLUMN IF NOT EXISTS title_kk TEXT;
 ALTER TABLE movies ADD COLUMN IF NOT EXISTS description_kk TEXT;
 ALTER TABLE clips ADD COLUMN IF NOT EXISTS title_kk TEXT;
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'clips'::regclass AND conname = 'clips_playback_duration_check'
+    ) THEN
+        ALTER TABLE clips DROP CONSTRAINT IF EXISTS clips_duration_seconds_check;
+        ALTER TABLE clips ADD CONSTRAINT clips_playback_duration_check CHECK (duration_seconds BETWEEN 1 AND 86400);
+    END IF;
+END;
+$$;
 ALTER TABLE movies ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'movie'
     CHECK (kind IN ('movie', 'series'));
 ALTER TABLE movies ADD COLUMN IF NOT EXISTS poster_filename TEXT;
+ALTER TABLE movies ADD COLUMN IF NOT EXISTS creator TEXT;
+WITH migration AS (
+    INSERT INTO seed_runs (name) VALUES ('catalog-credits-v1')
+    ON CONFLICT DO NOTHING RETURNING name
+)
+UPDATE movies AS movie SET creator = credits.creator
+FROM migration, (VALUES
+    ('movie', 'Inception', 2010, 'Christopher Nolan'),
+    ('movie', 'Interstellar', 2014, 'Christopher Nolan'),
+    ('movie', 'Oppenheimer', 2023, 'Christopher Nolan'),
+    ('movie', 'The Prestige', 2006, 'Christopher Nolan'),
+    ('movie', 'Big Buck Bunny', 2008, 'Sacha Goedegebure'),
+    ('movie', 'Sintel', 2010, 'Colin Levy'),
+    ('movie', 'Mary Queen of Scots', 2018, 'Josie Rourke'),
+    ('series', 'Breaking Bad', 2008, 'Vince Gilligan'),
+    ('series', 'Dexter', 2006, 'James Manos Jr.'),
+    ('series', 'House M.D.', 2004, 'David Shore'),
+    ('series', 'Game of Thrones', 2011, 'David Benioff, D. B. Weiss'),
+    ('series', 'The Sopranos', 1999, 'David Chase'),
+    ('series', 'The Witcher', 2019, 'Lauren Schmidt Hissrich')
+) AS credits(kind, title, year, creator)
+WHERE movie.kind = credits.kind AND lower(movie.title_en) = lower(credits.title)
+  AND movie.release_year = credits.year AND movie.creator IS NULL;
+
+WITH migration AS (
+    INSERT INTO seed_runs (name) VALUES ('remove-legacy-demo-movies-v1')
+    ON CONFLICT DO NOTHING RETURNING name
+)
+DELETE FROM movies AS movie
+USING migration, (VALUES
+    ('Orbital Signal', 2026, 'orbital_signal.mp4'),
+    ('The Last Frequency', 2025, 'last_frequency.mp4'),
+    ('Beyond the Dunes', 2024, 'beyond_dunes.mp4')
+) AS demo(title, year, filename)
+WHERE movie.kind = 'movie' AND movie.title_en = demo.title AND movie.release_year = demo.year
+  AND EXISTS (
+      SELECT 1 FROM clips WHERE clips.movie_id = movie.id AND clips.filename = demo.filename
+  );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '' CHECK (char_length(bio) <= 240);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar BYTEA;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_version UUID;

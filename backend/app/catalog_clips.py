@@ -14,6 +14,8 @@ class CatalogClip:
     filename: str
     duration_seconds: int
     poster_filename: str
+    creator: str
+    previous_filename: str | None = None
 
 
 ANIMATION_CLIPS = (
@@ -29,6 +31,7 @@ ANIMATION_CLIPS = (
         filename="big-buck-bunny-15s.mp4",
         duration_seconds=15,
         poster_filename="big_buck.webp",
+        creator="Sacha Goedegebure",
     ),
     CatalogClip(
         titles=("Sintel", "Синтел", "Синтел"),
@@ -42,6 +45,7 @@ ANIMATION_CLIPS = (
         filename="sintel-trailer-15s.mp4",
         duration_seconds=15,
         poster_filename="proj-sintel.jpg",
+        creator="Colin Levy",
     ),
 )
 
@@ -54,9 +58,26 @@ ROYAL_DRAMA_CLIP = CatalogClip(
     ),
     year=2018,
     clip_titles=("Themed video: Ballroom dance", "Тематическое видео: бальный танец", "Тақырыптық бейне: бал биі"),
-    filename="6719117-uhd_4096_2160_25fps.mp4",
+    filename="ballroom-waltz.mp4",
     duration_seconds=63,
     poster_filename="two_queens.jpg",
+    creator="Josie Rourke",
+    previous_filename="6719117-uhd_4096_2160_25fps.mp4",
+)
+
+GOOD_WILL_HUNTING = CatalogClip(
+    titles=("Good Will Hunting", "Умница Уилл Хантинг", "Ақылды Уилл Хантинг"),
+    descriptions=(
+        "A young Boston janitor with a gift for mathematics begins to confront his past with the help of a therapist.",
+        "Молодой уборщик из Бостона с талантом к математике начинает разбираться со своим прошлым с помощью психотерапевта.",
+        "Математикаға дарынды бостондық жас еден жуушы психотерапевттің көмегімен өткен өмірін түсіне бастайды.",
+    ),
+    year=1997,
+    clip_titles=("Full film", "Фильм целиком", "Толық фильм"),
+    filename="Умница_Уилл_Хантинг.mp4",
+    duration_seconds=7593,
+    poster_filename="will_hunting.webp",
+    creator="Gus Van Sant",
 )
 
 
@@ -70,18 +91,18 @@ def available_poster(filename: str) -> str | None:
 
 def import_catalog_clips() -> None:
     entries = [(entry, ("Animation", "Анимация", "Анимация")) for entry in ANIMATION_CLIPS]
-    for entry in ANIMATION_CLIPS:
+    entries.append((ROYAL_DRAMA_CLIP, ("Drama", "Драма", "Драма")))
+    for entry, _ in entries:
         try:
             find_media(entry.filename)
         except ApiError:
             raise SystemExit(f"Missing media file: {entry.filename}") from None
-
     try:
-        find_media(ROYAL_DRAMA_CLIP.filename)
+        find_media(GOOD_WILL_HUNTING.filename)
     except ApiError:
         pass
     else:
-        entries.append((ROYAL_DRAMA_CLIP, ("Drama", "Драма", "Драма")))
+        entries.append((GOOD_WILL_HUNTING, ("Drama", "Драма", "Драма")))
 
     with connect() as db:
         # Concurrent imports must agree on the movie and clip IDs.
@@ -108,14 +129,23 @@ def import_catalog_clips() -> None:
                 movie = db.execute(
                     """INSERT INTO movies (
                         title_en, title_ru, title_kk, description_en, description_ru, description_kk,
-                        release_year, genre_id, poster_filename
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-                    (*entry.titles, *entry.descriptions, entry.year, genre["id"], poster),
+                        release_year, genre_id, poster_filename, creator
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                    (*entry.titles, *entry.descriptions, entry.year, genre["id"], poster, entry.creator),
                 ).fetchone()
             elif poster:
                 db.execute(
                     "UPDATE movies SET poster_filename = %s WHERE id = %s AND poster_filename IS NULL",
                     (poster, movie["id"]),
+                )
+            if entry.previous_filename:
+                db.execute(
+                    """UPDATE clips AS old SET filename = %s
+                    WHERE old.movie_id = %s AND old.filename = %s
+                      AND NOT EXISTS (
+                          SELECT 1 FROM clips WHERE movie_id = old.movie_id AND filename = %s
+                      )""",
+                    (entry.filename, movie["id"], entry.previous_filename, entry.filename),
                 )
             db.execute(
                 """INSERT INTO clips (movie_id, title_en, title_ru, title_kk, filename, duration_seconds)

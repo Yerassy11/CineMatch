@@ -19,6 +19,7 @@ def movie_summary(row: DictRow, lang: Language) -> MovieSummary:
         kind=row["kind"], poster_url=f"/api/v1/movies/{row['id']}/poster" if row["poster_filename"] else None,
         id=row["id"], title=localized(row, "title", lang), description=localized(row, "description", lang),
         release_year=row["release_year"],
+        creator=row["creator"],
         genre=GenreSummary(id=row["genre_id"], name=localized(row, "genre", lang)),
     )
 

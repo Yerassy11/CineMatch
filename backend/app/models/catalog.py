@@ -2,11 +2,11 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from .common import Description, Input, RecordId, ShortText
+from .common import MAX_VIDEO_SECONDS, Description, Input, RecordId, ShortText
 
 
 MediaFilename = Annotated[
-    str, StringConstraints(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*\.mp4$")
+    str, StringConstraints(max_length=128, pattern=r"^[\p{L}\p{N}][\p{L}\p{N}_-]*\.mp4$")
 ]
 CatalogKind = Literal["movie", "series"]
 PosterFilename = Annotated[
@@ -22,6 +22,7 @@ class GenreInput(Input):
 
 class MovieInput(Input):
     kind: CatalogKind = "movie"
+    creator: ShortText | None = None
     poster_filename: PosterFilename | None = None
     title_en: ShortText
     title_ru: ShortText
@@ -40,7 +41,7 @@ class ClipInput(Input):
     title_ru: ShortText
     title_kk: ShortText | None = None
     filename: MediaFilename
-    duration_seconds: Annotated[int, Field(ge=1, le=180)]
+    duration_seconds: Annotated[int, Field(ge=1, le=MAX_VIDEO_SECONDS)]
 
 
 class AdminGenre(GenreInput):
@@ -62,6 +63,7 @@ class GenreSummary(BaseModel):
 
 class MovieSummary(BaseModel):
     kind: CatalogKind
+    creator: str | None = None
     poster_url: str | None = None
     id: int
     title: str
