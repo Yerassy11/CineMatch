@@ -75,6 +75,7 @@
     "readAll": "Mark all as read"
   },
   "adminPanel": {
+    "premiumOnly": "Premium only",
     "title": "Administration",
     "overview": "Overview",
     "users": "Users",
@@ -160,6 +161,8 @@
     "hostControls": "The host controls playback"
   },
   "cinema": {
+    "quality": "Quality",
+    "qualityUnavailable": "Quality selection is not available yet.",
     "view": "View all",
     "selection": "From the catalog",
     "genres": "Browse by genre",

@@ -76,6 +76,7 @@
     "readAll": "Барлығын оқылды деп белгілеу"
   },
   "adminPanel": {
+    "premiumOnly": "Тек Premium үшін",
     "title": "Әкімшілік панелі",
     "overview": "Шолу",
     "users": "Пайдаланушылар",
@@ -161,6 +162,8 @@
     "hostControls": "Бейнені жүргізуші басқарады"
   },
   "cinema": {
+    "quality": "Сапа",
+    "qualityUnavailable": "Сапаны таңдау әзірге қолжетімсіз.",
     "view": "Барлығын көру",
     "selection": "Каталогтан",
     "genres": "Жанр бойынша",

@@ -35,6 +35,7 @@ function MovieMeta({ movie }) {
   return (
     <small className={s.metadata}>
       {movie.genre.name} · {movie.release_year}
+      {movie.premium_only && <> · Premium</>}
       {movie.has_video === false && <> · {t('playback.noClips')}</>}
     </small>
   )

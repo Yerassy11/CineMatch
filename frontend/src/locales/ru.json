@@ -75,6 +75,7 @@
     "readAll": "Прочитать все"
   },
   "adminPanel": {
+    "premiumOnly": "Только для Premium",
     "title": "Панель управления",
     "overview": "Обзор",
     "users": "Пользователи",
@@ -160,6 +161,8 @@
     "hostControls": "Воспроизведением управляет ведущий"
   },
   "cinema": {
+    "quality": "Качество",
+    "qualityUnavailable": "Выбор качества пока недоступен.",
     "view": "Смотреть все",
     "selection": "Из каталога",
     "genres": "По жанрам",

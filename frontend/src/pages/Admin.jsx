@@ -31,8 +31,8 @@ function Editor({ kind, record, close, submit, busy }) {
       )
         data[key] = Number(data[key])
     }
+    if (kind === 'clips' || movie) data.premium_only = !!data.premium_only
     if (kind === 'clips') {
-      data.premium_only = !!data.premium_only
       data.is_trailer = !!data.is_trailer
     }
     submit(data)
@@ -115,6 +115,10 @@ function Editor({ kind, record, close, submit, busy }) {
           />
           {number('release_year', 1888, 2100)}
           {number('genre_id', 1, 'catalog-references')}
+          <label>
+            <input name="premium_only" type="checkbox" defaultChecked={record.premium_only} />{' '}
+            {t('adminPanel.premiumOnly')}
+          </label>
         </>
       )}
       {kind === 'clips' && (

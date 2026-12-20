@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Play,
@@ -12,6 +12,7 @@ import {
   Minimize,
   PictureInPicture2,
   LoaderCircle,
+  Settings2,
 } from 'lucide-react'
 import { clock } from '../api/utils'
 import s from './Player.module.css'
@@ -49,6 +50,8 @@ export default function PlayerControls({
   const [muted, setMuted] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [pip, setPip] = useState(false)
+  const [qualityOpen, setQualityOpen] = useState(false)
+  const qualityId = useId()
   const guest = room && !room.host
   const canControl = ready && (!room || (room.host && room.connected))
   const canStart = canControl || (guest && room.connected && blocked && room.state?.playing)
@@ -144,7 +147,7 @@ export default function PlayerControls({
     wake()
     action()
   }
-  const hide = idle && playing && !loading && !keyboard
+  const hide = idle && playing && !loading && !keyboard && !qualityOpen
   return (
     <div
       className={s.screen}
@@ -266,6 +269,29 @@ export default function PlayerControls({
                 ))}
               </select>
             )}
+            <div className={s.quality} onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setQualityOpen(false)
+            }} onKeyDown={(e) => {
+              if (e.key === 'Escape' && qualityOpen) {
+                e.stopPropagation()
+                setQualityOpen(false)
+              }
+            }}>
+              <Control icon={Settings2} label={t('cinema.quality')} aria-expanded={qualityOpen}
+                aria-controls={qualityOpen ? qualityId : undefined}
+                onClick={() => setQualityOpen((value) => !value)} />
+              {qualityOpen && (
+                <div className={s.qualityPanel} id={qualityId}>
+                  <strong>{t('cinema.quality')}</strong>
+                  <div className={s.qualityOptions}>
+                    {[360, 480, 720, 1080].map((height) => (
+                      <button key={height} type="button" disabled>{height}p</button>
+                    ))}
+                  </div>
+                  <small>{t('cinema.qualityUnavailable')}</small>
+                </div>
+              )}
+            </div>
             {document.pictureInPictureEnabled && videoRef.current?.requestPictureInPicture && (
               <Control
                 icon={PictureInPicture2}
