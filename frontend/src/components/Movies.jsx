@@ -144,24 +144,22 @@ export function Watchlist() {
     </>
   )
 }
-export function Feature({ movie: m, home }) {
+export function Feature({ movie: m }) {
   const { t } = useTranslation()
   return (
     <section className={s.feature}>
       <Art movie={m} wide />
       <div className={s.copy}>
         <small>
-          {home && t('focus') + '  /  '}
+          {t('focus') + '  /  '}
           {m.genre.name} · {m.release_year}
         </small>
         <h1>{m.title}</h1>
-        {home && <p>{m.description}</p>}
+        <p>{m.description}</p>
         <div className="row">
-          {home ? (
-            <Button as={Link} to={entryPath(m)}>
-              {t('movie')}
-            </Button>
-          ) : null}
+          <Button as={Link} to={entryPath(m)}>
+            {t('movie')}
+          </Button>
           <Save id={m.id} />
         </div>
       </div>

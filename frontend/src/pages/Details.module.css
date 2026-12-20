@@ -1,0 +1,161 @@
+.details {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+  display: grid;
+  gap: clamp(26px, 4vw, 48px);
+}
+
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  padding: clamp(24px, 5vw, 58px) clamp(16px, 4vw, 40px);
+  border: 1px solid #ffffff12;
+  border-radius: 24px;
+  background: #222226;
+  text-align: center;
+}
+
+.poster {
+  width: clamp(132px, 20vw, 220px);
+  aspect-ratio: 2 / 3;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #2e2d33;
+  color: #aaa7b0;
+  box-shadow: 0 16px 32px #0006;
+}
+
+.poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #18181b;
+}
+
+.poster img[hidden] {
+  display: none;
+}
+
+.summary {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.summary h1 {
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  text-wrap: balance;
+}
+
+.metadata {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.metadata span {
+  margin-inline: 4px;
+}
+
+.description {
+  max-width: 64ch;
+  line-height: 1.65;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.section {
+  display: grid;
+  gap: 16px;
+  scroll-margin-top: 20px;
+  min-width: 0;
+}
+
+.section:last-child {
+  padding-top: 24px;
+  border-top: 1px solid #ffffff18;
+}
+
+.watch {
+  display: grid;
+  gap: 14px;
+}
+
+.current,
+.empty,
+.playlist {
+  min-width: 0;
+  background: #222226;
+  border: 1px solid #ffffff12;
+  border-radius: 16px;
+}
+
+.current {
+  overflow: hidden;
+}
+
+.clipTitle,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.clipTitle h3 {
+  flex: 1;
+  font-size: 1rem;
+}
+
+.empty svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.playlist {
+  list-style: none;
+  padding: 6px;
+  align-self: start;
+}
+
+.playlist button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.playlist button:hover {
+  background: #ffffff0d;
+}
+
+.playlist button[aria-current='true'] {
+  background: #ffffff14;
+}
+
+.playlist button[aria-current='true'] svg {
+  color: #ff87a6;
+}
+
+@media (min-width: 1200px) {
+  .watch[data-playlist='true'] {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 29%);
+  }
+}

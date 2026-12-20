@@ -56,6 +56,14 @@
   "cancel": "Cancel Premium",
   "activate": "Activate Premium",
   "media": "Unable to load video",
+  "playback": {
+    "controls": "Playback controls",
+    "back": "Back 5 seconds",
+    "forward": "Forward 5 seconds",
+    "stop": "Stop",
+    "seconds": "s",
+    "noClips": "There are no clips available for this title yet."
+  },
   "idea": "Films for a cozy evening",
   "idea2": "Something adventurous",
   "idea3": "Surprise me",

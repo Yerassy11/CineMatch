@@ -1,13 +1,12 @@
-import { Link, useSearchParams, useParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Sparkles, ArrowUpRight } from 'lucide-react'
 import { useState, useEffect } from 'react'
-import { useData, useLibrary, useSession } from '../Session'
+import { useData, useSession } from '../Session'
 import { Grid, Feature, History, Clips } from '../components/Movies'
 import { State, Failure } from '../components/Common'
 import { Button, Input } from '../components/ui/Controls'
-import MovieFeedback from '../components/MovieFeedback'
 function Genres({ items, selected }) {
   const { t } = useTranslation()
   return (
@@ -67,7 +66,7 @@ export function Catalog({ home = false, kind }) {
           </>
         )}
       </div>
-      {home && list.length > 0 && <Feature movie={list[0]} home />}
+      {home && list.length > 0 && <Feature movie={list[0]} />}
       {home && user && <History partial />}
       {home && <h2>{t('latest')}</h2>}
       {!(genres.isError && movies.isError) && (
@@ -101,29 +100,6 @@ export function Catalog({ home = false, kind }) {
         </Link>
       )}
     </>
-  )
-}
-export function Details() {
-  const { movieId } = useParams(),
-    { t } = useTranslation(),
-    q = useData('movies/' + encodeURIComponent(movieId)),
-    p = useLibrary('progress')
-  return (
-    <State query={q}>
-      {q.data && (
-        <>
-          <Feature movie={q.data} />
-          <p>{q.data.description}</p>
-          <h2>{t('clips')}</h2>
-          {q.data.clips.length ? (
-            <Clips clips={q.data.clips} progress={p.data} />
-          ) : (
-            <p>{t('empty')}</p>
-          )}
-          <MovieFeedback key={q.data.id} movieId={q.data.id} />
-        </>
-      )}
-    </State>
   )
 }
 export function Search() {

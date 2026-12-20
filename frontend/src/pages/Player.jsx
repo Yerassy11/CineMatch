@@ -2,19 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { RotateCcw, RotateCw, Square, Lock } from 'lucide-react'
 import { useData, useSession, useLibrary } from '../Session'
 import { State, Failure } from '../components/Common'
 import { Button } from '../components/ui/Controls'
 import { active, position } from '../api/utils'
-function Video({ clip, start }) {
+import s from './Player.module.css'
+
+function Video({ clip, start, retry }) {
   const { call, user } = useSession(),
     { t } = useTranslation(),
     cache = useQueryClient()
   const [url, setUrl] = useState(clip.premium_only ? '' : clip.stream_url)
   const [error, fail] = useState(false),
     [loading, load] = useState(true),
+    [ready, setReady] = useState(false),
     [saveError, warn] = useState()
-  const last = useRef(0),
+  const videoRef = useRef(null),
+    last = useRef(0),
     queue = useRef(Promise.resolve())
   useEffect(() => {
     if (!clip.premium_only) return
@@ -37,7 +42,7 @@ function Video({ clip, start }) {
       controller.abort()
       if (blob) URL.revokeObjectURL(blob)
     }
-  }, [clip.id, clip.premium_only])
+  }, [clip.id, clip.premium_only, clip.stream_url])
   function save(video, end = false) {
     if (!user || !video.readyState) return
     last.current = Date.now()
@@ -63,47 +68,85 @@ function Video({ clip, start }) {
       })
       .catch(warn)
   }
+
+  function seekBy(seconds) {
+    const video = videoRef.current
+    if (!video || !Number.isFinite(video.duration)) return
+    video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + seconds))
+    if (video.paused) save(video)
+  }
+
+  function stop() {
+    const video = videoRef.current
+    if (!video) return
+    video.pause()
+    video.currentTime = 0
+    load(false)
+    save(video)
+  }
+
+  if (error) {
+    return (
+      <div className={s.message}>
+        <p role="alert">{t('media')}</p>
+        <Button onClick={retry}>{t('retry')}</Button>
+      </div>
+    )
+  }
+
   return (
     <>
-      {error ? (
-        <p role="alert">{t('media')}</p>
-      ) : (
-        <>
-          {loading && <small>{t('loading')}</small>}
-          {url && (
-            <video
-              controls
-              playsInline
-              src={url}
-              onError={() => fail(true)}
-              onWaiting={() => load(true)}
-              onLoadedData={() => load(false)}
-              onCanPlay={() => load(false)}
-              onLoadedMetadata={(e) => {
-                if (start)
-                  e.target.currentTime = Math.min(start, e.target.duration)
-                last.current = Date.now()
-              }}
-              onTimeUpdate={(e) => {
-                if (!e.target.paused && Date.now() - last.current >= 8000)
-                  save(e.target)
-              }}
-              onPause={(e) => {
-                if (!e.target.ended) save(e.target)
-              }}
-              onEnded={(e) => save(e.target, true)}
-            />
-          )}
-        </>
-      )}
+      <div className={s.screen}>
+        {url && (
+          <video
+            ref={videoRef}
+            aria-label={clip.title}
+            controls
+            playsInline
+            preload="metadata"
+            src={url}
+            onError={() => fail(true)}
+            onWaiting={() => load(true)}
+            onCanPlay={() => load(false)}
+            onLoadedMetadata={({ currentTarget: video }) => {
+              if (start) video.currentTime = Math.min(start, video.duration)
+              last.current = Date.now()
+              setReady(true)
+              load(false)
+            }}
+            onTimeUpdate={({ currentTarget: video }) => {
+              if (!video.paused && Date.now() - last.current >= 8000) save(video)
+            }}
+            onPause={({ currentTarget: video }) => {
+              load(false)
+              if (!video.ended && video.currentTime > 0) save(video)
+            }}
+            onEnded={({ currentTarget: video }) => save(video, true)}
+          />
+        )}
+        {loading && <span className={s.loading} role="status">{t('loading')}</span>}
+      </div>
+      <div className={s.toolbar} role="group" aria-label={t('playback.controls')}>
+        <button type="button" disabled={!ready} onClick={() => seekBy(-5)} aria-label={t('playback.back')} title={t('playback.back')}>
+          <RotateCcw size={16} aria-hidden="true" /> −5 {t('playback.seconds')}
+        </button>
+        <button type="button" disabled={!ready} onClick={stop}>
+          <Square size={14} fill="currentColor" aria-hidden="true" /> {t('playback.stop')}
+        </button>
+        <button type="button" disabled={!ready} onClick={() => seekBy(5)} aria-label={t('playback.forward')} title={t('playback.forward')}>
+          <RotateCw size={16} aria-hidden="true" /> +5 {t('playback.seconds')}
+        </button>
+      </div>
       <Failure error={saveError} />
     </>
   )
 }
-function Access({ clip }) {
+export function ClipPlayback({ clip }) {
   const { user } = useSession(),
     { t } = useTranslation(),
-    { pathname } = useLocation()
+    { pathname, search } = useLocation()
+  const [attempt, setAttempt] = useState(0)
+  const from = pathname + search
   const sub = useData(
       'me/subscription',
       undefined,
@@ -114,17 +157,17 @@ function Access({ clip }) {
     if (user && !sub.data) return <State query={sub} />
     if (!active(sub.data))
       return (
-        <Button
-          as={Link}
-          state={{ from: pathname }}
-          to={
-            user
-              ? '/subscription?from=' + encodeURIComponent(pathname)
-              : '/login'
-          }
-        >
-          {user ? t('activate') : t('login')}
-        </Button>
+        <div className={s.message}>
+          <Lock size={26} aria-hidden="true" />
+          <p>{t('errors.premium_required')}</p>
+          <Button
+            as={Link}
+            state={{ from }}
+            to={user ? '/subscription?from=' + encodeURIComponent(from) : '/login'}
+          >
+            {user ? t('activate') : t('login')}
+          </Button>
+        </div>
       )
   }
   if (user && p.isPending) return <State query={p} />
@@ -132,7 +175,12 @@ function Access({ clip }) {
   return (
     <>
       <Failure error={p.error} />
-      <Video key={user?.id} clip={clip} start={saved?.position_seconds} />
+      <Video
+        key={`${user?.id}:${attempt}`}
+        clip={clip}
+        start={saved?.position_seconds}
+        retry={() => setAttempt((value) => value + 1)}
+      />
     </>
   )
 }
@@ -145,8 +193,10 @@ export default function Player() {
       {q.data && (
         <>
           <h1>{q.data.title}</h1>
-          <Access key={clipId} clip={q.data} />
-          <Link to={'/movies/' + q.data.movie_id}>{t('movie')} →</Link>
+          <div className={s.standalone}>
+            <ClipPlayback key={clipId} clip={q.data} />
+          </div>
+          <Link to={'/movies/' + q.data.movie_id + '?clip=' + q.data.id}>{t('movie')} →</Link>
         </>
       )}
     </State>

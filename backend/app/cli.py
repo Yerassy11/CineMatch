@@ -6,6 +6,7 @@ from psycopg.errors import UniqueViolation
 from psycopg.rows import DictRow
 from pydantic import ValidationError
 
+from .catalog_clips import import_catalog_clips
 from .core.media import find_media
 from .core.security import password_hash
 from .db.connection import connect, initialize
@@ -124,6 +125,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Manage the KinoLog database.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("seed", help="Load the bundled demo catalog")
+    commands.add_parser("seed-clips", help="Import the local catalog clips and their available posters")
     admin = commands.add_parser("create-admin", help="Create an administrator account")
     admin.add_argument("email")
     admin.add_argument("--name", default="Administrator")
@@ -132,6 +134,8 @@ def main() -> None:
     initialize()
     if args.command == "seed":
         seed()
+    elif args.command == "seed-clips":
+        import_catalog_clips()
     else:
         create_admin(args.email, args.name)
 
