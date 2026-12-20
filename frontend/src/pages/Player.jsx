@@ -20,8 +20,9 @@ function Video({ clip, start, retry, room }) {
     [loading, load] = useState(true),
     [ready, setReady] = useState(false),
     [saveError, warn] = useState()
-  const videoRef = useRef(null),
-    interacted = useRef(false),
+  const ownVideoRef = useRef(null)
+  const videoRef = room?.videoRef ?? ownVideoRef
+  const interacted = useRef(false),
     last = useRef(0),
     queue = useRef(Promise.resolve())
   const restoredConnection = useRef(null)
@@ -31,6 +32,8 @@ function Video({ clip, start, retry, room }) {
   const connectionId = room?.connectionId
   const roomConnected = room?.connected
   const isHost = room?.host
+  const roomSeek = room?.seek
+  const seekApplied = room?.seekApplied
   const guest = Boolean(room && !isHost)
   useEffect(() => {
     if (!clip.premium_only) return
@@ -60,12 +63,12 @@ function Video({ clip, start, retry, room }) {
     if (!roomState && ready && start && video && !interacted.current && video.paused && video.currentTime === 0) {
       video.currentTime = Math.min(start, video.duration)
     }
-  }, [ready, start, roomState])
+  }, [ready, start, roomState, videoRef])
 
   useEffect(() => {
     const video = videoRef.current
     if (roomState && !roomConnected) video?.pause()
-  }, [roomState, roomConnected])
+  }, [roomState, roomConnected, videoRef])
 
   useEffect(() => {
     const video = videoRef.current
@@ -94,7 +97,15 @@ function Video({ clip, start, retry, room }) {
     if (isHost) return
     const timer = setInterval(sync, 1200)
     return () => clearInterval(timer)
-  }, [ready, roomState, roomConnected, isHost, connectionId])
+  }, [ready, roomState, roomConnected, isHost, connectionId, videoRef])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!isHost || !roomConnected || !ready || !roomSeek || !video || !Number.isFinite(video.duration)) return
+    interacted.current = true
+    video.currentTime = Math.min(roomSeek.position, video.duration)
+    seekApplied(roomSeek)
+  }, [isHost, roomConnected, ready, roomSeek, seekApplied, videoRef])
 
   function publish(video, playing) {
     if (room?.host && room.connected) room.send({ type: 'playback', position: video.currentTime, playing })

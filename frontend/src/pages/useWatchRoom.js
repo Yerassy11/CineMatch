@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 const roomIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
-const closeReasons = { 4401: 'login', 4403: 'forbidden', 4404: 'closed', 4409: 'full' }
+const closeReasons = { 4401: 'login', 4403: 'forbidden', 4404: 'closed', 4409: 'full', 4410: 'inviteOnly' }
 
 export function useWatchRoom(roomId) {
   const socketRef = useRef(null)

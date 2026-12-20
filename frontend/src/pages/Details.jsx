@@ -9,7 +9,7 @@ import MovieFeedback from '../components/MovieFeedback'
 import { MovieHeader } from '../components/Movies'
 import { Button } from '../components/ui/Controls'
 import { ClipPlayback } from './Player'
-import { WatchTogetherButton } from './WatchTogether'
+import WatchTogetherButton from '../components/WatchTogetherButton'
 import s from './Details.module.css'
 
 function MovieDetails({ movie }) {

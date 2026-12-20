@@ -22,6 +22,7 @@ class GenreInput(Input):
 
 class MovieInput(Input):
     kind: CatalogKind = "movie"
+    premium_only: bool = False
     creator: ShortText | None = None
     poster_filename: PosterFilename | None = None
     backdrop_filename: PosterFilename | None = None
@@ -65,6 +66,7 @@ class GenreSummary(BaseModel):
 
 class MovieSummary(BaseModel):
     has_video: bool
+    premium_only: bool = False
     kind: CatalogKind
     creator: str | None = None
     poster_url: str | None = None

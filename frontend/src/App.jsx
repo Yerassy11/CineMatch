@@ -1,4 +1,5 @@
 import Home from './pages/Home'
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Session, Guard } from './Session'
@@ -15,8 +16,10 @@ import { AdminLayout, AdminOverview } from './pages/AdminWorkspace'
 import { AdminUsers, AdminSubscriptions } from './pages/AdminUsers'
 import Player from './pages/Player'
 import Assistant from './pages/Assistant'
-import WatchTogether from './pages/WatchTogether'
 import Notifications from './pages/Notifications'
+
+const WatchTogether = lazy(() => import('./pages/WatchTogether'))
+
 export default function App() {
   const { t } = useTranslation()
   return (
@@ -37,7 +40,11 @@ export default function App() {
           <Route path="subscription" element={<Subscription />} />
           <Route path="profiles/:userId" element={<PublicProfile />} />
           <Route element={<Guard />}>
-            <Route path="rooms/:roomId" element={<WatchTogether />} />
+            <Route path="rooms/:roomId" element={
+              <Suspense fallback={<div className="skeleton" role="status">{t('loading')}</div>}>
+                <WatchTogether />
+              </Suspense>
+            } />
             <Route path="profile" element={<Profile />} />
             <Route path="profile/subscription" element={<Subscription />} />
             <Route path="payment/:checkoutId" element={<Payment />} />

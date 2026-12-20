@@ -11,7 +11,7 @@ from ..core.security import OptionalUser
 from ..db.connection import Db, Pool
 from ..models.catalog import CatalogKind, ClipSummary, GenreSummary, MovieDetail, MovieSummary, SearchResults
 from ..models.common import LANGUAGES, MAX_DB_INTEGER
-from ..services.catalog import MOVIE_SELECT, clip_summary, localized, movie_summary
+from ..services.catalog import CLIP_SELECT, MOVIE_SELECT, clip_summary, localized, movie_summary
 from ..services.subscriptions import premium_expiration
 from .parameters import Offset, PageSize, PathId
 
@@ -51,7 +51,7 @@ async def movie(movie_id: PathId, db: Db, lang: Locale) -> MovieDetail:
     row = await (await db.execute(MOVIE_SELECT + " WHERE movies.id = %s", (movie_id,))).fetchone()
     if row is None:
         raise ApiError(404, "movie_not_found")
-    clips = await db.execute("SELECT * FROM clips WHERE movie_id = %s ORDER BY id", (movie_id,))
+    clips = await db.execute(CLIP_SELECT + " WHERE clips.movie_id = %s ORDER BY clips.id", (movie_id,))
     return MovieDetail(
         **movie_summary(row, lang).model_dump(),
         backdrop_url=f"/api/v1/movies/{movie_id}/backdrop" if row["backdrop_filename"] else None,
@@ -83,7 +83,7 @@ async def movie_image(movie_id: int, pool: Pool, field: str) -> FileResponse:
 
 @router.get("/clips/{clip_id}")
 async def clip(clip_id: PathId, db: Db, lang: Locale) -> ClipSummary:
-    row = await (await db.execute("SELECT * FROM clips WHERE id = %s", (clip_id,))).fetchone()
+    row = await (await db.execute(CLIP_SELECT + " WHERE clips.id = %s", (clip_id,))).fetchone()
     if row is None:
         raise ApiError(404, "clip_not_found")
     return clip_summary(row, lang)
@@ -93,10 +93,10 @@ async def clip(clip_id: PathId, db: Db, lang: Locale) -> ClipSummary:
 @router.head("/clips/{clip_id}/stream", response_class=FileResponse)
 async def stream(clip_id: PathId, user: OptionalUser, pool: Pool) -> FileResponse:
     async with pool.connection() as db:
-        row = await (await db.execute("SELECT filename, premium_only FROM clips WHERE id = %s", (clip_id,))).fetchone()
+        row = await (await db.execute(CLIP_SELECT + " WHERE clips.id = %s", (clip_id,))).fetchone()
         if row is None:
             raise ApiError(404, "clip_not_found")
-        if row["premium_only"]:
+        if row["effective_premium"]:
             if user is None:
                 raise ApiError(401, "authentication_required", authenticate=True)
             if user["role"] != "admin" and await premium_expiration(db, user["id"]) is None:
@@ -148,7 +148,7 @@ async def search(
         tuple(f"{field}_{code}" for field in ("movies.description", "genres.name") for code in LANGUAGES),
     )
     genres = await search_rows(db, "SELECT * FROM genres", tuple(f"name_{code}" for code in preferred), term, limit)
-    clips = await search_rows(db, "SELECT * FROM clips", tuple(f"title_{code}" for code in preferred), term, limit)
+    clips = await search_rows(db, CLIP_SELECT, tuple(f"clips.title_{code}" for code in preferred), term, limit)
     return SearchResults(
         movies=[movie_summary(row, lang) for row in movies],
         genres=[GenreSummary(id=row["id"], name=localized(row, "name", lang)) for row in genres],

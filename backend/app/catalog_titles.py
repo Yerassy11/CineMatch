@@ -13,6 +13,7 @@ class CatalogTitle:
     poster_filename: str
     creator: str
     kind: CatalogKind = "movie"
+    premium_only: bool = False
 
 
 DRAMA = ("Drama", "Драма", "Драма")

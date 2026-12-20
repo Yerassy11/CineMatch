@@ -29,6 +29,7 @@ ANIMATION_CLIPS = (
         duration_seconds=15,
         poster_filename="big_buck.webp",
         creator="Sacha Goedegebure",
+        premium_only=True,
     ),
     CatalogClip(
         titles=("Sintel", "Синтел", "Синтел"),
@@ -43,6 +44,7 @@ ANIMATION_CLIPS = (
         duration_seconds=15,
         poster_filename="proj-sintel.jpg",
         creator="Colin Levy",
+        premium_only=True,
     ),
 )
 
@@ -170,9 +172,10 @@ def import_catalog_clips() -> None:
                 movie = db.execute(
                     """INSERT INTO movies (
                         title_en, title_ru, title_kk, description_en, description_ru, description_kk,
-                        release_year, genre_id, poster_filename, creator, kind
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-                    (*entry.titles, *entry.descriptions, entry.year, genre["id"], poster, entry.creator, entry.kind),
+                        release_year, genre_id, poster_filename, creator, kind, premium_only
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+                    (*entry.titles, *entry.descriptions, entry.year, genre["id"], poster, entry.creator, entry.kind,
+                     entry.premium_only),
                 ).fetchone()
             elif poster:
                 db.execute(

@@ -11,7 +11,7 @@ from ..models.accounts import Profile, ProfileUpdate
 from ..models.catalog import MovieSummary
 from ..models.common import Language
 from ..models.library import ProgressInput, SavedProgress
-from ..services.catalog import MOVIE_SELECT, clip_summary, movie_summary
+from ..services.catalog import CLIP_PREMIUM, MOVIE_SELECT, clip_summary, movie_summary
 from .parameters import PathId
 
 
@@ -63,9 +63,10 @@ async def remove_from_watchlist(movie_id: PathId, user: CurrentUser, db: Db) -> 
     await db.commit()
 
 
-PROGRESS_SELECT = """
-    SELECT clips.*, progress.position_seconds, progress.updated_at
+PROGRESS_SELECT = f"""
+    SELECT clips.*, {CLIP_PREMIUM} AS effective_premium, progress.position_seconds, progress.updated_at
     FROM progress JOIN clips ON clips.id = progress.clip_id
+    JOIN movies ON movies.id = clips.movie_id
     WHERE progress.user_id = %s
 """
 
@@ -79,7 +80,7 @@ def saved_progress(row: DictRow, lang: Language) -> SavedProgress:
 
 @router.get("/progress")
 async def progress(user: CurrentUser, db: Db, lang: Locale) -> list[SavedProgress]:
-    rows = await db.execute(PROGRESS_SELECT + " ORDER BY updated_at DESC, clip_id DESC", (user["id"],))
+    rows = await db.execute(PROGRESS_SELECT + " ORDER BY progress.updated_at DESC, progress.clip_id DESC", (user["id"],))
     return [saved_progress(row, lang) async for row in rows]
 
 
@@ -102,6 +103,6 @@ async def update_progress(
             position_seconds = excluded.position_seconds, updated_at = excluded.updated_at""",
         (user["id"], clip_id, data.position_seconds, int(time.time())),
     )
-    row = await (await db.execute(PROGRESS_SELECT + " AND clip_id = %s", (user["id"], clip_id))).fetchone()
+    row = await (await db.execute(PROGRESS_SELECT + " AND progress.clip_id = %s", (user["id"], clip_id))).fetchone()
     await db.commit()
     return saved_progress(row, lang)

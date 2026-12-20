@@ -1,42 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, Check, Link2, MessageSquare, UsersRound } from 'lucide-react'
+import { ArrowLeft, Clock3, MessageSquare, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useData, useSession } from '../Session'
 import { Failure, State } from '../components/Common'
-import { Button } from '../components/ui/Controls'
+import { Button, IconButton } from '../components/ui/Controls'
+import { clock } from '../api/utils'
 import { ClipPlayback } from './Player'
-import { useWatchRoom } from './useWatchRoom'
+import RoomInvitation from './RoomInvitation'
+import { roomPosition, useWatchRoom } from './useWatchRoom'
 import s from './WatchTogether.module.css'
 
-export function WatchTogetherButton({ clip }) {
-  const { call, user } = useSession()
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { pathname, search } = useLocation()
-  const create = useMutation({
-    mutationFn: () => call('rooms', { method: 'POST', body: { clip_id: clip.id } }),
-    onSuccess: ({ id }) => navigate('/rooms/' + id),
-  })
-  return (
-    <div>
-      <Button disabled={create.isPending} onClick={() => {
-        if (user) create.mutate()
-        else navigate('/login', { state: { from: pathname + search } })
-      }}>
-        <UsersRound size={17} aria-hidden="true" />
-        {t('watchTogether.title')}
-      </Button>
-      <Failure error={create.error} />
-    </div>
-  )
-}
+const reactions = [
+  ['😮', 'surprise'],
+  ['👏', 'applause'],
+  ['❤️', 'love'],
+]
 
-function RoomChat({ room, user }) {
+function RoomChat({ room, user, openMoment, readMoment, canTag }) {
   const { t, i18n } = useTranslation()
   const [text, setText] = useState('')
   const [pending, setPending] = useState(null)
+  const [attachTime, setAttachTime] = useState(false)
   const log = useRef(null)
   const atBottom = useRef(true)
   const connected = room.connection === 'ready'
@@ -49,18 +35,26 @@ function RoomChat({ room, user }) {
   useEffect(() => {
     if (!pending) return
     const delivered = room.messages.some((entry) =>
-      entry.id > pending.after && entry.authorId === user.id && entry.text === pending.text,
+      entry.id > pending.after && entry.authorId === user.id && entry.text === pending.text
+      && (entry.videoSeconds ?? null) === pending.videoSeconds,
     )
-    if (delivered) setText((draft) => draft.trim() === pending.text ? '' : draft)
+    if (delivered && pending.clearDraft) setText((draft) => draft.trim() === pending.text ? '' : draft)
     if (delivered || room.chatError || !connected) setPending(null)
   }, [pending, room.messages, room.chatError, connected, user.id])
 
   function send(event) {
     event.preventDefault()
-    const message = text.trim()
+    sendMessage(text.trim(), attachTime, true)
+  }
+
+  function sendMessage(message, tagged, clearDraft = false) {
     if (!message || pending) return
+    const videoSeconds = tagged ? readMoment() : null
+    if (tagged && videoSeconds === null) return
     room.setChatError('')
-    if (room.send({ type: 'chat', text: message })) setPending({ text: message, after: latest ?? 0 })
+    if (room.send({ type: 'chat', text: message, video_seconds: videoSeconds })) {
+      setPending({ text: message, videoSeconds, after: latest ?? 0, clearDraft })
+    }
   }
 
   return (
@@ -86,11 +80,31 @@ function RoomChat({ room, user }) {
               </time>
             </div>
             <p>{entry.text}</p>
+            {entry.videoSeconds != null && (
+              <button type="button" className={s.timecode} disabled={!connected}
+                aria-label={t('watchTogether.openMoment', { time: clock(entry.videoSeconds) })}
+                data-requested={room.state?.replay?.id === entry.id}
+                onClick={() => openMoment({ id: entry.id, position: entry.videoSeconds })}>
+                <Clock3 size={14} aria-hidden="true" />{clock(entry.videoSeconds)}
+              </button>
+            )}
           </article>
         ))}
       </div>
       {room.chatError && <p role="alert">{t('watchTogether.' + room.chatError)}</p>}
+      <div className={s.reactions} role="group" aria-label={t('watchTogether.reactions')}>
+        {reactions.map(([emoji, name]) => (
+          <IconButton key={name} label={t('watchTogether.' + name)} disabled={!connected || !canTag || Boolean(pending)}
+            onClick={() => sendMessage(emoji, true)}>
+            <span aria-hidden="true">{emoji}</span>
+          </IconButton>
+        ))}
+      </div>
       <form className={s.composer} onSubmit={send}>
+        <IconButton label={t('watchTogether.attachTime')} aria-pressed={attachTime}
+          disabled={!canTag} onClick={() => setAttachTime((value) => !value)}>
+          <Clock3 size={18} aria-hidden="true" />
+        </IconButton>
         <input
           aria-label={t('watchTogether.message')}
           placeholder={t('watchTogether.message')}
@@ -98,7 +112,7 @@ function RoomChat({ room, user }) {
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <Button type="submit" variant="accent" disabled={!connected || Boolean(pending) || !text.trim()}>{t('send')}</Button>
+        <Button type="submit" variant="accent" disabled={!connected || Boolean(pending) || !text.trim() || (attachTime && !canTag)}>{t('send')}</Button>
       </form>
     </section>
   )
@@ -109,8 +123,8 @@ function Room({ roomId }) {
   const { user, call } = useSession()
   const navigate = useNavigate()
   const room = useWatchRoom(roomId)
-  const [copied, setCopied] = useState(false)
-  const invite = useRef(null)
+  const videoRef = useRef(null)
+  const [seek, setSeek] = useState(null)
   const connected = room.connection === 'ready'
   const clipId = room.state?.clipId
   const host = room.state?.hostId === user.id
@@ -125,14 +139,24 @@ function Room({ roomId }) {
   const opening = room.connection === 'connecting' || room.connection === 'reconnecting'
   const terminal = !opening && !connected
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(invite.current.value)
-      setCopied(true)
-    } catch {
-      invite.current.focus()
-      invite.current.select()
+  function readMoment() {
+    if (!clip.data || !room.state) return null
+    const video = videoRef.current
+    const current = video?.readyState ? video.currentTime : roomPosition(room.state, clip.data.duration_seconds)
+    return Math.floor(Math.min(clip.data.duration_seconds, current))
+  }
+
+  function openMoment(moment) {
+    if (!connected) return
+    if (host) setSeek(moment)
+    else room.send({ type: 'replay', message_id: moment.id })
+  }
+
+  function seekApplied(moment) {
+    if (room.state.replay?.id === moment.id) {
+      room.send({ type: 'dismiss_replay', message_id: moment.id })
     }
+    setSeek((current) => current === moment ? null : current)
   }
 
   return (
@@ -152,17 +176,7 @@ function Room({ roomId }) {
       ) : (
         <>
           {host && (
-            <div className={s.invite}>
-              <label htmlFor="room-invite">{t('watchTogether.invite')}</label>
-              <input id="room-invite" ref={invite} value={location.href} readOnly onFocus={(event) => event.currentTarget.select()} />
-              <Button onClick={copy}>
-                {copied ? <Check size={17} aria-hidden="true" /> : <Link2 size={17} aria-hidden="true" />}
-                {t(copied ? 'watchTogether.copied' : 'watchTogether.copy')}
-              </Button>
-              {['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && (
-                <small className={s.inviteHint}>{t('watchTogether.localInvite')}</small>
-              )}
-            </div>
+            <RoomInvitation roomId={roomId} state={room.state} connected={connected} />
           )}
           {room.state ? (
             <div className={s.layout}>
@@ -171,6 +185,7 @@ function Room({ roomId }) {
                   {clip.data && (
                     <ClipPlayback key={clipId} clip={clip.data} room={{
                       state: room.state, connectionId: room.connectionId, connected, host, send: room.send,
+                      videoRef, seek, seekApplied,
                     }} />
                   )}
                 </State>
@@ -179,9 +194,24 @@ function Room({ roomId }) {
                   <span>{room.state.guestName || t('watchTogether.waitingGuest')}</span>
                   {host && <Button disabled={close.isPending} onClick={() => close.mutate()}>{t('watchTogether.end')}</Button>}
                 </div>
+                {room.state.replay && (
+                  <div className={s.replay}>
+                    <p role="status">{t(host ? 'watchTogether.replayAsked' : 'watchTogether.replayPending', {
+                      time: clock(room.state.replay.position),
+                    })}</p>
+                    {host && <>
+                      <Button variant="accent" disabled={!connected} onClick={() => openMoment(room.state.replay)}>
+                        {t('watchTogether.jump')}
+                      </Button>
+                      <Button disabled={!connected} onClick={() =>
+                        room.send({ type: 'dismiss_replay', message_id: room.state.replay.id })
+                      }>{t('close')}</Button>
+                    </>}
+                  </div>
+                )}
                 <Failure error={close.error} />
               </section>
-              <RoomChat room={room} user={user} />
+              <RoomChat room={room} user={user} openMoment={openMoment} readMoment={readMoment} canTag={Boolean(clip.data)} />
             </div>
           ) : <div className="skeleton" role="status">{t('loading')}</div>}
         </>

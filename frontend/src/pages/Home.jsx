@@ -8,7 +8,7 @@ import { State } from '../components/Common'
 import { History, MovieCard, Save } from '../components/Movies'
 import { Button, IconButton } from '../components/ui/Controls'
 import { Genres } from './Catalog'
-import { WatchTogetherButton } from './WatchTogether'
+import WatchTogetherButton from '../components/WatchTogetherButton'
 import s from './Home.module.css'
 
 const features = [

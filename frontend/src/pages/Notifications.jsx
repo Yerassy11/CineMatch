@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, BellRing, Check, CheckCheck, ChevronRight, UserPlus, UsersRound } from 'lucide-react'
+import { Bell, BellRing, Check, CheckCheck, ChevronRight, Clapperboard, UserPlus, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router-dom'
 import { useData, useWrite } from '../Session'
@@ -32,9 +32,11 @@ export function NotificationBell() {
 function Notice({ item, mark, marking }) {
   const { t, i18n } = useTranslation()
   const isRequest = item.kind === 'friend_request'
-  const target = isRequest && !item.resolved ? '/friends?tab=incoming' : '/friends?tab=friends'
+  const isInvite = item.kind === 'room_invite'
+  const target = isInvite ? '/rooms/' + item.room_id
+    : isRequest && !item.resolved ? '/friends?tab=incoming' : '/friends?tab=friends'
   const date = new Date(item.created_at)
-  const Icon = isRequest ? UserPlus : UsersRound
+  const Icon = isInvite ? Clapperboard : isRequest ? UserPlus : UsersRound
   return (
     <li className={s.item} data-unread={item.read_at === null}>
       <Link className={s.noticeLink} to={target} onClick={() => {
