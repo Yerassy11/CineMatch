@@ -19,6 +19,7 @@ import { Button } from './ui/Controls'
 import { languages, labels } from '../i18n'
 import { Failure } from './Common'
 import Footer from './Footer'
+import { NotificationBell } from '../pages/Notifications'
 import s from '../App.module.css'
 const nav = [
   ['', House, 'home'],
@@ -110,6 +111,7 @@ function Header() {
         <Crown size={18} />
       </Link>
       <Language />
+      {user && <NotificationBell />}
       {!user ? (
         <Button as={Link} to="/login">
           {t('login')}

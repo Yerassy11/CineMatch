@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { BarChart3, Clapperboard, Film, Plus, Search, Tags, Ticket, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -127,8 +127,11 @@ export function AdminTable({ title, heading, list, renderRow, create, filters })
 
 export function AdminConfirmation({ children, cancel, confirm, busy }) {
   const { t } = useTranslation()
+  const notice = useRef(null)
+  useEffect(() => { notice.current?.focus() }, [children])
+
   return (
-    <div className={s.confirmation}>
+    <div className={s.confirmation} ref={notice} tabIndex={-1}>
       <p role="alert">{children}</p>
       <div className={s.actions}>
         <Button onClick={cancel} disabled={busy}>{t('close')}</Button>

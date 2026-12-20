@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from .core.config import settings
 from .core.localization import MESSAGES, ApiError, select_language
 from .db.connection import Db, connection_pool, initialize
-from .routers import accounts, admin, assistant, auth, catalog, friends, profile, subscriptions, watch_rooms
+from .routers import accounts, admin, assistant, auth, catalog, friends, notifications, profile, subscriptions, watch_rooms
 
 
 @asynccontextmanager
@@ -97,5 +97,5 @@ async def health(db: Db) -> dict[str, str]:
     return {"status": "ok"}
 
 
-for router in (catalog.router, auth.router, accounts.router, admin.router, subscriptions.router, assistant.router, friends.router, profile.router, watch_rooms.router):
+for router in (catalog.router, auth.router, accounts.router, admin.router, subscriptions.router, assistant.router, friends.router, notifications.router, profile.router, watch_rooms.router):
     app.include_router(router, prefix="/api/v1")

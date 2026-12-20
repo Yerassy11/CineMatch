@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Link } from 'react-router-dom'
+import { Routes, Route, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Session, Guard } from './Session'
 import { AppLayout, AuthLayout } from './components/Layout'
@@ -15,6 +15,7 @@ import { AdminUsers, AdminSubscriptions } from './pages/AdminUsers'
 import Player from './pages/Player'
 import Assistant from './pages/Assistant'
 import WatchTogether from './pages/WatchTogether'
+import Notifications from './pages/Notifications'
 export default function App() {
   const { t } = useTranslation()
   return (
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="profile/subscription" element={<Subscription />} />
             <Route path="payment/:checkoutId" element={<Payment />} />
             <Route path="friends" element={<Friends />} />
+            <Route path="notifications" element={<Notifications />} />
             <Route path="watchlist" element={<Watchlist />} />
             <Route path="history" element={<History />} />
             <Route path="assistant" element={<Assistant />} />

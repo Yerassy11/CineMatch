@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useData, useWrite } from '../Session'
 import { Input, Button } from '../components/ui/Controls'
-import { Failure, State } from '../components/Common'
+import { Failure } from '../components/Common'
 import { AdminConfirmation, AdminTable, useAdminRows } from './AdminWorkspace'
 import { clock } from '../api/utils'
 import s from './Admin.module.css'
 function Editor({ kind, record, close, submit, busy }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     genre = kind === 'genres',
     movie = kind === 'movies'
   const [invalid, setInvalid] = useState(false)
@@ -147,7 +147,11 @@ function Editor({ kind, record, close, submit, busy }) {
       {!genre && (
         <datalist id="catalog-references">
           {choices.data?.map((row) => (
-            <option key={row.id} value={row.id}>{row.name_ru || row.title_ru}</option>
+            <option
+              key={row.id}
+              value={row.id}
+              label={row['name_' + i18n.resolvedLanguage] || row['title_' + i18n.resolvedLanguage] || row.name_ru || row.title_ru}
+            />
           ))}
         </datalist>
       )}
@@ -164,7 +168,7 @@ function Editor({ kind, record, close, submit, busy }) {
   )
 }
 export default function Admin({ kind }) {
-  const { t } = useTranslation(),
+  const { t, i18n } = useTranslation(),
     [record, open] = useState(null),
     [deleting, setDeleting] = useState(null),
     cache = useQueryClient()
@@ -185,7 +189,8 @@ export default function Admin({ kind }) {
     )
   }
   function itemTitle(item) {
-    return item.title_ru || item.name_ru || item.title_en || item.name_en
+    const field = kind === 'genres' ? 'name_' : 'title_'
+    return item[field + i18n.resolvedLanguage] || item[field + 'ru'] || item[field + 'en']
   }
 
   return (

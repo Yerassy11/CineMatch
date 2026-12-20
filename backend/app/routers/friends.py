@@ -44,6 +44,12 @@ async def send_request(data: FriendRequestInput, user: CurrentUser, db: Db) -> F
     row = await cursor.fetchone()
     if row is None:
         raise ApiError(409, "friend_request_exists")
+    await db.execute(
+        """INSERT INTO notifications (recipient_id, actor_id, friend_request_id, kind)
+        VALUES (%s, %s, %s, 'friend_request')
+        ON CONFLICT (friend_request_id, kind) DO NOTHING""",
+        (data.user_id, sender_id, row["id"]),
+    )
     await db.commit()
     return FriendRequest.model_validate(row)
 
@@ -76,6 +82,17 @@ async def accept_request(request_id: PathId, user: CurrentUser, db: Db) -> Frien
     row = await cursor.fetchone()
     if row is None:
         raise ApiError(404, "friend_request_not_found")
+    await db.execute(
+        """UPDATE notifications SET read_at = CURRENT_TIMESTAMP
+        WHERE friend_request_id = %s AND kind = 'friend_request' AND read_at IS NULL""",
+        (row["id"],),
+    )
+    await db.execute(
+        """INSERT INTO notifications (recipient_id, actor_id, friend_request_id, kind)
+        VALUES (%s, %s, %s, 'friend_accepted')
+        ON CONFLICT (friend_request_id, kind) DO NOTHING""",
+        (row["sender_id"], user["id"], row["id"]),
+    )
     await db.commit()
     return FriendRequest.model_validate(row)
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { Failure, State, ValidatedForm } from '../components/Common'
 import { Button, IconButton, Input } from '../components/ui/Controls'
 import { useData, useSession } from '../Session'
@@ -17,8 +18,11 @@ export default function Friends() {
   const cache = useQueryClient()
   const [lookupId, setLookupId] = useState('')
   const [sentId, setSentId] = useState('')
-  const [section, setSection] = useState('friends')
-  const [page, setPage] = useState(0)
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab')
+  const section = sections.includes(tab) ? tab : 'friends'
+  const requestedPage = Number(params.get('page'))
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 0
   const found = useData('users/' + encodeURIComponent(lookupId), undefined, Boolean(lookupId))
   const showingFriends = section === 'friends'
   const list = useData(
@@ -40,6 +44,8 @@ export default function Friends() {
         cache.invalidateQueries({ queryKey: [friendsPath] }),
         cache.invalidateQueries({ queryKey: [requestsPath] }),
         cache.invalidateQueries({ queryKey: ['me/profile-overview'] }),
+        cache.invalidateQueries({ queryKey: ['me/notifications'] }),
+        cache.invalidateQueries({ queryKey: ['me/notifications/unread'] }),
       ])
     },
   })
@@ -53,9 +59,12 @@ export default function Friends() {
   }
 
   function select(nextSection) {
-    setSection(nextSection)
-    setPage(0)
+    setParams({ tab: nextSection })
     action.reset()
+  }
+
+  function setPage(nextPage) {
+    setParams({ tab: section, page: nextPage })
   }
 
   const sent = sentId === lookupId
