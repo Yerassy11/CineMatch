@@ -26,6 +26,10 @@
   font-size: 0.875rem;
 }
 
+.play {
+  position: relative;
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

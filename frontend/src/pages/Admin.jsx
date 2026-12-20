@@ -17,7 +17,7 @@ function Editor({ kind, record, close, submit, busy }) {
     for (const key in data) {
       data[key] = data[key].trim()
       if (!data[key]) {
-        if (!key.endsWith('_kk') && key !== 'poster_filename') return setInvalid(true)
+        if (!key.endsWith('_kk') && !['poster_filename', 'creator'].includes(key)) return setInvalid(true)
         data[key] = null
         continue
       }
@@ -92,6 +92,12 @@ function Editor({ kind, record, close, submit, busy }) {
             defaultValue={record.poster_filename ?? ''}
           />
           <small>{t('posterFiles')}</small>
+          <Input
+            name="creator"
+            label={t('movieCredits.editor')}
+            maxLength={120}
+            defaultValue={record.creator ?? ''}
+          />
           {number('release_year', 1888, 2100)}
           {number('genre_id', 1)}
         </>
@@ -99,10 +105,10 @@ function Editor({ kind, record, close, submit, busy }) {
       {kind === 'clips' && (
         <>
           {number('movie_id', 1)}
-          {number('duration_seconds', 1, 180)}
+          {number('duration_seconds', 1, 86400)}
           <Input
             label={t('filename')}
-            pattern={'[A-Za-z0-9][A-Za-z0-9_\\-]*\\.mp4'}
+            pattern={String.raw`[\p{L}\p{N}][\p{L}\p{N}_\-]*\.mp4`}
             maxLength={128}
             required
             name="filename"

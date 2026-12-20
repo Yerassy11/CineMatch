@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { RotateCcw, RotateCw, Square, Lock } from 'lucide-react'
+import { RotateCcw, RotateCw, Square, Lock, Play } from 'lucide-react'
 import { useData, useSession, useLibrary } from '../Session'
 import { State, Failure } from '../components/Common'
 import { Button } from '../components/ui/Controls'
@@ -17,8 +17,10 @@ function Video({ clip, start, retry }) {
   const [error, fail] = useState(false),
     [loading, load] = useState(true),
     [ready, setReady] = useState(false),
+    [started, setStarted] = useState(false),
     [saveError, warn] = useState()
   const videoRef = useRef(null),
+    interacted = useRef(false),
     last = useRef(0),
     queue = useRef(Promise.resolve())
   useEffect(() => {
@@ -43,6 +45,14 @@ function Video({ clip, start, retry }) {
       if (blob) URL.revokeObjectURL(blob)
     }
   }, [clip.id, clip.premium_only, clip.stream_url])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (ready && start && video && !interacted.current && video.paused && video.currentTime === 0) {
+      video.currentTime = Math.min(start, video.duration)
+    }
+  }, [ready, start])
+
   function save(video, end = false) {
     if (!user || !video.readyState) return
     last.current = Date.now()
@@ -72,6 +82,7 @@ function Video({ clip, start, retry }) {
   function seekBy(seconds) {
     const video = videoRef.current
     if (!video || !Number.isFinite(video.duration)) return
+    interacted.current = true
     video.currentTime = Math.min(video.duration, Math.max(0, video.currentTime + seconds))
     if (video.paused) save(video)
   }
@@ -79,10 +90,19 @@ function Video({ clip, start, retry }) {
   function stop() {
     const video = videoRef.current
     if (!video) return
+    interacted.current = true
     video.pause()
     video.currentTime = 0
     load(false)
     save(video)
+  }
+
+  async function play() {
+    try {
+      await videoRef.current?.play()
+    } catch (playError) {
+      if (playError.name !== 'AbortError') fail(true)
+    }
   }
 
   if (error) {
@@ -108,12 +128,16 @@ function Video({ clip, start, retry }) {
             onError={() => fail(true)}
             onWaiting={() => load(true)}
             onCanPlay={() => load(false)}
-            onLoadedMetadata={({ currentTarget: video }) => {
-              if (start) video.currentTime = Math.min(start, video.duration)
-              last.current = Date.now()
+            onLoadedMetadata={() => {
               setReady(true)
               load(false)
             }}
+            onPlay={() => {
+              interacted.current = true
+              setStarted(true)
+              last.current = Date.now()
+            }}
+            onSeeking={() => { interacted.current = true }}
             onTimeUpdate={({ currentTarget: video }) => {
               if (!video.paused && Date.now() - last.current >= 8000) save(video)
             }}
@@ -124,7 +148,13 @@ function Video({ clip, start, retry }) {
             onEnded={({ currentTarget: video }) => save(video, true)}
           />
         )}
-        {loading && <span className={s.loading} role="status">{t('loading')}</span>}
+        {url && !started && (
+          <Button variant="accent" className={s.play} onClick={play}>
+            <Play size={18} aria-hidden="true" />
+            {t('play')}
+          </Button>
+        )}
+        {loading && (!url || started) && <span className={s.loading} role="status">{t('loading')}</span>}
       </div>
       <div className={s.toolbar} role="group" aria-label={t('playback.controls')}>
         <button type="button" disabled={!ready} onClick={() => seekBy(-5)} aria-label={t('playback.back')} title={t('playback.back')}>
@@ -170,7 +200,6 @@ export function ClipPlayback({ clip }) {
         </div>
       )
   }
-  if (user && p.isPending) return <State query={p} />
   const saved = p.data?.find((x) => x.clip.id === clip.id && !x.completed)
   return (
     <>

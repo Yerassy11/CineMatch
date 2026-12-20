@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Bookmark, Play } from 'lucide-react'
+import { Bookmark, Film, Play } from 'lucide-react'
 import { IconButton, Badge, Button } from './ui/Controls'
 import { useLibrary, useWrite, useSession } from '../Session'
 import { Failure, State } from './Common'
@@ -9,32 +9,24 @@ import s from './Movies.module.css'
 
 const entryPath = (movie) => (movie.kind === 'series' ? '/series/' : '/movies/') + movie.id
 
-export function Art({ movie, wide }) {
-  const url = (wide && movie.backdrop_url) || movie.poster_url
+function Poster({ movie, loading = 'lazy' }) {
   return (
-    <div
-      aria-hidden
-      data-scene={movie.id % 3}
-      data-portrait={wide && !movie.backdrop_url && !!movie.poster_url}
-      className={s.art}
-      style={{
-        '--h': [346, 209, 328, 29, 165][movie.id % 5],
-        '--x': 35 + ((movie.id * 17) % 38) + '%',
-      }}
-    >
-      <i />
-      <b />
-      {url && (
+    <div className={s.poster} aria-hidden="true">
+      <Film size={42} strokeWidth={1.4} />
+      {movie.poster_url && (
         <img
-          key={url}
-          src={url}
+          key={movie.poster_url}
+          src={movie.poster_url}
           alt=""
-          loading={wide ? 'eager' : 'lazy'}
-          onError={(e) => e.currentTarget.removeAttribute('src')}
+          loading={loading}
+          onError={(event) => { event.currentTarget.hidden = true }}
         />
       )}
     </div>
   )
+}
+function MovieMeta({ movie }) {
+  return <small className={s.metadata}>{movie.genre.name} · {movie.release_year}</small>
 }
 export function Save({ id }) {
   const { user } = useSession(),
@@ -70,16 +62,14 @@ export function Save({ id }) {
 }
 export function MovieCard({ movie: m }) {
   return (
-    <article className={s.card} data-kind={m.kind}>
+    <article className={s.card}>
       <Link to={entryPath(m)}>
-        <Art movie={m} />
-        <section>
-          <small>
-            {m.genre.name} · {m.release_year}
-          </small>
+        <Poster movie={m} />
+        <div className={s.cardCopy}>
+          <MovieMeta movie={m} />
           <h3>{m.title}</h3>
           <p>{m.description}</p>
-        </section>
+        </div>
       </Link>
       <Save id={m.id} />
     </article>
@@ -87,7 +77,7 @@ export function MovieCard({ movie: m }) {
 }
 export function Grid({ movies }) {
   return (
-    <div className="grid">
+    <div className={s.grid}>
       {movies.map((m) => (
         <MovieCard key={m.id} movie={m} />
       ))}
@@ -144,25 +134,34 @@ export function Watchlist() {
     </>
   )
 }
-export function Feature({ movie: m }) {
+export function MovieHeader({ movie, children }) {
   const { t } = useTranslation()
   return (
-    <section className={s.feature}>
-      <Art movie={m} wide />
-      <div className={s.copy}>
-        <small>
-          {t('focus') + '  /  '}
-          {m.genre.name} · {m.release_year}
-        </small>
-        <h1>{m.title}</h1>
-        <p>{m.description}</p>
-        <div className="row">
-          <Button as={Link} to={entryPath(m)}>
-            {t('movie')}
-          </Button>
-          <Save id={m.id} />
-        </div>
+    <header className={s.hero}>
+      <Poster movie={movie} loading="eager" />
+      <div className={s.summary}>
+        <MovieMeta movie={movie} />
+        <h1>{movie.title}</h1>
+        <dl className={s.credit}>
+          <dt>{t(movie.kind === 'series' ? 'movieCredits.creator' : 'movieCredits.director')}</dt>
+          <dd>{movie.creator || t('movieCredits.unknown')}</dd>
+        </dl>
+        <p>{movie.description}</p>
       </div>
-    </section>
+      <div className={s.actions}>
+        {children}
+        <Save id={movie.id} />
+      </div>
+    </header>
+  )
+}
+export function Feature({ movie }) {
+  const { t } = useTranslation()
+  return (
+    <MovieHeader movie={movie}>
+      <Button as={Link} variant="accent" to={entryPath(movie)}>
+        {t('movie')}
+      </Button>
+    </MovieHeader>
   )
 }

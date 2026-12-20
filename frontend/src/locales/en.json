@@ -10,6 +10,12 @@
   "history": "History",
   "subscription": "Subscription",
   "movie": "Movie details",
+  "movieCredits": {
+    "director": "Director",
+    "creator": "Series creator",
+    "unknown": "Uncredited",
+    "editor": "Film director or series creator"
+  },
   "watch": "Watch",
   "admin": "Administration",
   "missing": "Page not found",
@@ -57,6 +63,7 @@
   "activate": "Activate Premium",
   "media": "Unable to load video",
   "playback": {
+    "videos": "Videos",
     "controls": "Playback controls",
     "back": "Back 5 seconds",
     "forward": "Forward 5 seconds",
