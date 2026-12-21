@@ -161,6 +161,7 @@
     "hostControls": "Воспроизведением управляет ведущий"
   },
   "cinema": {
+    "premiumOnly": "Только с Premium",
     "homeTagline": "Каждый кадр — целый мир",
     "quality": "Качество",
     "qualityUnavailable": "Выбор качества пока недоступен.",

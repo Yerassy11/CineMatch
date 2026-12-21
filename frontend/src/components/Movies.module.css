@@ -136,6 +136,20 @@
   font-weight: 600;
 }
 
+.premiumLabel {
+  justify-self: start;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #4a2c10;
+  color: #ffdf9c;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.summary .premiumLabel {
+  justify-self: auto;
+}
+
 .actions {
   display: flex;
   align-items: center;

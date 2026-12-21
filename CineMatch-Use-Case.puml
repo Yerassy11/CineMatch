@@ -1,0 +1,109 @@
+@startuml
+title CineMatch\n<size:15><color:#646577>Use cases by role and supporting data</color></size>
+left to right direction
+skinparam backgroundColor #FCFAF8
+skinparam defaultFontName Segoe UI
+skinparam defaultFontColor #242434
+skinparam titleFontSize 24
+skinparam shadowing false
+skinparam ArrowColor #637182
+skinparam ArrowFontSize 11
+skinparam packageStyle rectangle
+skinparam nodesep 14
+skinparam ranksep 35
+skinparam usecaseBackgroundColor #FFFFFF
+skinparam usecaseBorderColor #99A1AB
+skinparam packageBorderColor #BBC0C4
+skinparam actorBorderColor #343346
+
+actor "Signed-out visitor" as Guest
+actor "Signed-in member" as Member
+actor "Room guest" as Participant
+actor "Administrator" as Admin
+actor "CLI operator" as Operator
+
+Admin --|> Member
+Participant --|> Member
+
+rectangle "CineMatch" {
+  package "Public catalog" #FCF1ED {
+    usecase "Browse films and series; search by title, genre or clip\n<size:10><color:#536274>movies · genres · clips</color></size>" as Browse
+    usecase "Watch free video and switch episodes\n<size:10><color:#536274>movies · clips</color></size>" as Playback
+    usecase "View a public profile and read film comments\n<size:10><color:#536274>users · movie_feedback</color></size>" as PublicProfile
+    usecase "Compare subscription plans\n<size:10><color:#536274>public plan catalog</color></size>" as Plans
+    usecase "Register an account\n<size:10><color:#536274>users · request_limits</color></size>" as Register
+    usecase "Sign in\n<size:10><color:#536274>users · sessions · request_limits</color></size>" as Login
+  }
+  package "Account and library" #F2EFF8 {
+    usecase "Edit profile, avatar, theme and language\n<size:10><color:#536274>users</color></size>" as Profile
+    usecase "Add or remove a title from the watchlist\n<size:10><color:#536274>watchlist · movies</color></size>" as Watchlist
+    usecase "Resume a video and view watch history\n<size:10><color:#536274>progress · clips</color></size>" as Progress
+    usecase "Rate a title and write or update a comment\n<size:10><color:#536274>movie_feedback · movies</color></size>" as Feedback
+    usecase "Ask the film recommendation assistant\n<size:10><color:#536274>catalog · request_limits</color></size>" as Assistant
+    usecase "Sign out\n<size:10><color:#536274>sessions</color></size>" as Logout
+  }
+  package "Friends and subscriptions" #FBF3DC {
+    usecase "Find a user by ID; send or answer a friend request\n<size:10><color:#536274>users · friend_requests · notifications</color></size>" as Friends
+    usecase "List friends or remove a friendship\n<size:10><color:#536274>friend_requests</color></size>" as Unfriend
+    usecase "Open notifications and mark them as read\n<size:10><color:#536274>notifications</color></size>" as Alerts
+    usecase "Start, confirm or cancel a demo checkout\n<size:10><color:#536274>subscription_checkouts · subscriptions</color></size>" as Checkout
+    usecase "View or cancel a subscription\n<size:10><color:#536274>subscriptions</color></size>" as Subscription
+    usecase "Play a Premium video\n<size:10><color:#536274>Requires active Premium or administrator access</color></size>" as Premium
+  }
+  package "Watch parties" #EDF5F3 {
+    usecase "Create or join a watch room\n<size:10><color:#536274>watch_rooms · clips</color></size>" as Enter
+    usecase "Chat and react at a video timestamp\n<size:10><color:#536274>While in the room · watch_room_messages</color></size>" as RoomChat
+    usecase "Invite a friend or withdraw the invitation\n<size:10><color:#536274>Room creator only · friend_requests · watch_rooms · notifications</color></size>" as Invite
+    usecase "Control playback, handle replay requests or close the room\n<size:10><color:#536274>Room creator only · watch_rooms</color></size>" as Sync
+    usecase "Request a replay of a timestamped message\n<size:10><color:#536274>watch_rooms · watch_room_messages</color></size>" as Replay
+  }
+  package "Administration and maintenance" #E9F0F9 {
+    usecase "View account, subscription and catalog totals\n<size:10><color:#536274>users · subscriptions · movies · genres · clips</color></size>" as Overview
+    usecase "Create, edit and delete genres, titles and clips\n<size:10><color:#536274>genres · movies · clips</color></size>" as CatalogAdmin
+    usecase "Create, edit and delete user accounts and assign roles\n<size:10><color:#536274>users</color></size>" as AccountsAdmin
+    usecase "Inspect, grant or revoke subscriptions\n<size:10><color:#536274>subscriptions · users</color></size>" as SubAdmin
+    usecase "Initialize the schema and import catalog media\n<size:10><color:#536274>seed_runs tracks one-time data migrations</color></size>" as Seed
+    usecase "Create an administrator account from the CLI\n<size:10><color:#536274>users</color></size>" as Bootstrap
+  }
+}
+
+Guest -- Browse
+Guest -- Playback
+Guest -- PublicProfile
+Guest -- Plans
+Member -- Browse
+Member -- Playback
+Member -- PublicProfile
+Member -- Plans
+Guest -- Register
+Guest -- Login
+Member -- Profile
+Member -- Watchlist
+Member -- Progress
+Member -- Feedback
+Member -- Assistant
+Member -- Logout
+Member -- Friends
+Member -- Unfriend
+Member -- Alerts
+Member -- Checkout
+Member -- Subscription
+Member -- Premium
+Member -- Enter
+Member -- RoomChat
+Member -- Invite
+Member -- Sync
+Participant -- Replay
+Admin -- Overview
+Admin -- CatalogAdmin
+Admin -- AccountsAdmin
+Admin -- SubAdmin
+Operator -- Seed
+Operator -- Bootstrap
+
+legend bottom
+  A hollow triangle points to the more general role.
+  Small text identifies supporting data or an access condition. Media files are served from disk.
+  request_limits enforces quotas on registration, sign-in, friend requests, room creation and assistant requests.
+endlegend
+@enduml

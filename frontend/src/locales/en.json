@@ -161,6 +161,7 @@
     "hostControls": "The host controls playback"
   },
   "cinema": {
+    "premiumOnly": "Premium only",
     "homeTagline": "A whole world in every frame",
     "quality": "Quality",
     "qualityUnavailable": "Quality selection is not available yet.",

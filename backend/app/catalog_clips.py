@@ -94,6 +94,7 @@ INTERSTELLAR = CatalogClip(
     duration_seconds=147,
     poster_filename="interstellar.webp",
     creator="Christopher Nolan",
+    premium_only=True,
     is_trailer=True,
 )
 
@@ -110,6 +111,7 @@ OPPENHEIMER = CatalogClip(
     duration_seconds=187,
     poster_filename="opengeimer.jpeg",
     creator="Christopher Nolan",
+    premium_only=True,
     is_trailer=True,
 )
 
@@ -168,9 +170,10 @@ def import_catalog_clips() -> None:
         try:
             find_media(entry.filename)
         except ApiError:
-            if entry is INTERSTELLAR:
+            if entry in (INTERSTELLAR, OPPENHEIMER):
                 entries.append((CatalogTitle(entry.titles, entry.descriptions, entry.year,
-                                             entry.poster_filename, entry.creator), genre_names))
+                                             entry.poster_filename, entry.creator,
+                                             premium_only=entry.premium_only), genre_names))
             continue
         entries.append((entry, genre_names))
 
@@ -243,6 +246,10 @@ def import_catalog_clips() -> None:
                 )
 
         for entry, filename in (
+            (ANIMATION_CLIPS[0], "big-buck-bunny-backdrop.webp"),
+            (ANIMATION_CLIPS[1], "sintel-backdrop.webp"),
+            (ROYAL_DRAMA_CLIP, "mary-queen-of-scots-backdrop.webp"),
+            (INTERSTELLAR, "interstellar-backdrop.webp"),
             (INTERSTELLAR, "interstellar-poster.jpg"),
             (GOOD_WILL_HUNTING, "will-hunting-backdrop.webp"),
         ):

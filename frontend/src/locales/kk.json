@@ -162,6 +162,7 @@
     "hostControls": "Бейнені жүргізуші басқарады"
   },
   "cinema": {
+    "premiumOnly": "Тек Premium жазылымымен",
     "homeTagline": "Әр кадр — бір әлем",
     "quality": "Сапа",
     "qualityUnavailable": "Сапаны таңдау әзірге қолжетімсіз.",

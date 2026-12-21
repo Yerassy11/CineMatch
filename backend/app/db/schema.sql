@@ -194,6 +194,12 @@ WITH migration AS (
 )
 UPDATE movies SET premium_only = TRUE FROM migration
 WHERE kind = 'movie' AND (lower(title_en), release_year) IN (('big buck bunny', 2008), ('sintel', 2010));
+WITH migration AS (
+    INSERT INTO seed_runs (name) VALUES ('premium-nolan-titles-v1')
+    ON CONFLICT DO NOTHING RETURNING name
+)
+UPDATE movies SET premium_only = TRUE FROM migration
+WHERE kind = 'movie' AND (lower(title_en), release_year) IN (('interstellar', 2014), ('oppenheimer', 2023));
 ALTER TABLE movies ADD COLUMN IF NOT EXISTS creator TEXT;
 WITH migration AS (
     INSERT INTO seed_runs (name) VALUES ('catalog-credits-v1')

@@ -35,10 +35,13 @@ function MovieMeta({ movie }) {
   return (
     <small className={s.metadata}>
       {movie.genre.name} · {movie.release_year}
-      {movie.premium_only && <> · Premium</>}
       {movie.has_video === false && <> · {t('playback.noClips')}</>}
     </small>
   )
+}
+function PremiumLabel() {
+  const { t } = useTranslation()
+  return <span className={s.premiumLabel}>{t('cinema.premiumOnly')}</span>
 }
 export function Save({ id }) {
   const { user } = useSession(),
@@ -80,6 +83,7 @@ export function MovieCard({ movie: m }) {
         <div className={s.cardCopy}>
           <h3>{m.title}</h3>
           <MovieMeta movie={m} />
+          {m.premium_only && <PremiumLabel />}
         </div>
       </Link>
       <div className={s.quick}>
@@ -201,6 +205,7 @@ export function MovieHeader({ movie, backdropUrl, children }) {
       )}
       <div className={s.summary}>
         <MovieMeta movie={movie} />
+        {movie.premium_only && <PremiumLabel />}
         <h1>{movie.title}</h1>
         <dl className={s.credit}>
           <dt>{t(movie.kind === 'series' ? 'movieCredits.creator' : 'movieCredits.director')}</dt>

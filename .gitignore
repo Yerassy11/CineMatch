@@ -75,7 +75,7 @@ docs/_build/
 # PyBuilder
 .pybuilder/
 target/
-
+umls/
 # Jupyter Notebook
 .ipynb_checkpoints
 
