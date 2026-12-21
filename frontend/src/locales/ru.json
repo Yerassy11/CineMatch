@@ -161,6 +161,7 @@
     "hostControls": "Воспроизведением управляет ведущий"
   },
   "cinema": {
+    "homeTagline": "Каждый кадр — целый мир",
     "quality": "Качество",
     "qualityUnavailable": "Выбор качества пока недоступен.",
     "view": "Смотреть все",
@@ -176,6 +177,12 @@
     "featured": "В центре внимания"
   },
   "playback": {
+    "episodes": "Серии",
+    "episodeLabel": "Сезон {{season}} · Серия {{episode}}",
+    "watchEpisode": "Смотреть серию",
+    "previousEpisode": "Предыдущая серия",
+    "nextEpisode": "Следующая серия",
+    "episodeFieldsHint": "Заполняйте для серий.",
     "trailer": "Трейлер",
     "watchTrailer": "Смотреть трейлер",
     "videos": "Видео",
@@ -247,6 +254,8 @@
     "request_failed": "Не удалось выполнить запрос."
   },
   "expires": "Premium · до {{date}}",
+  "season_number": "Номер сезона",
+  "episode_number": "Номер серии",
   "optional": "необязательно",
   "friends": "Друзья",
   "pricing": {

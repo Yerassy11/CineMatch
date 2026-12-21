@@ -11,7 +11,7 @@ MOVIE_SELECT = """
 """
 CLIP_PREMIUM = "(clips.premium_only OR movies.premium_only)"
 CLIP_SELECT = f"""
-    SELECT clips.*, {CLIP_PREMIUM} AS effective_premium
+    SELECT clips.*, {CLIP_PREMIUM} AS effective_premium, movies.kind AS movie_kind
     FROM clips JOIN movies ON movies.id = clips.movie_id
 """
 
@@ -36,6 +36,8 @@ def clip_summary(row: DictRow, lang: Language) -> ClipSummary:
     return ClipSummary(
         premium_only=row["effective_premium"],
         is_trailer=row["is_trailer"],
+        season_number=row["season_number"],
+        episode_number=row["episode_number"],
         id=row["id"], movie_id=row["movie_id"], title=localized(row, "title", lang),
         duration_seconds=row["duration_seconds"],
         stream_url=f"/api/v1/clips/{row['id']}/stream",

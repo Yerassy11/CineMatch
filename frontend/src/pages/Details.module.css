@@ -48,9 +48,29 @@
   padding: 16px 20px;
 }
 
-.clipTitle h3 {
+.clipName {
   flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.clipName small {
+  color: var(--muted);
+}
+
+.clipTitle h3 {
   font-size: 1rem;
+}
+
+.episodeNav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid #ffffff12;
 }
 
 .empty svg {
@@ -62,6 +82,8 @@
   list-style: none;
   padding: 6px;
   align-self: start;
+  max-height: 32rem;
+  overflow-y: auto;
 }
 
 .playlist button {

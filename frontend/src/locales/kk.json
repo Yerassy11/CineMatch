@@ -162,6 +162,7 @@
     "hostControls": "Бейнені жүргізуші басқарады"
   },
   "cinema": {
+    "homeTagline": "Әр кадр — бір әлем",
     "quality": "Сапа",
     "qualityUnavailable": "Сапаны таңдау әзірге қолжетімсіз.",
     "view": "Барлығын көру",
@@ -177,6 +178,12 @@
     "featured": "Назарда"
   },
   "playback": {
+    "episodes": "Бөлімдер",
+    "episodeLabel": "{{season}}-маусым · {{episode}}-бөлім",
+    "watchEpisode": "Бөлімді көру",
+    "previousEpisode": "Алдыңғы бөлім",
+    "nextEpisode": "Келесі бөлім",
+    "episodeFieldsHint": "Бұл өрістерді сериал бөлімдері үшін толтырыңыз.",
     "trailer": "Трейлер",
     "watchTrailer": "Трейлерді көру",
     "videos": "Бейнелер",
@@ -210,6 +217,8 @@
   "required": "Бұл өрісті толтырыңыз",
   "minimum": "Ең аз мәні {{value}}",
   "maximum": "Ең үлкен мәні {{value}}",
+  "season_number": "Маусым нөмірі",
+  "episode_number": "Бөлім нөмірі",
   "optional": "міндетті емес",
   "errors": {
     "avatar_invalid": "JPG, PNG немесе WebP пішіміндегі суретті таңда.",

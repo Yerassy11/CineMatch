@@ -9,6 +9,7 @@ MediaFilename = Annotated[
     str, StringConstraints(max_length=128, pattern=r"^[\p{L}\p{N}][\p{L}\p{N}_-]*\.mp4$")
 ]
 CatalogKind = Literal["movie", "series"]
+EpisodeIndex = Annotated[int, Field(ge=1, le=9999)]
 PosterFilename = Annotated[
     str, StringConstraints(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*\.(jpg|jpeg|png|webp)$")
 ]
@@ -39,6 +40,8 @@ class MovieInput(Input):
 class ClipInput(Input):
     premium_only: bool = False
     is_trailer: bool = False
+    season_number: EpisodeIndex | None = None
+    episode_number: EpisodeIndex | None = None
     movie_id: RecordId
     title_en: ShortText
     title_ru: ShortText
@@ -80,11 +83,17 @@ class MovieSummary(BaseModel):
 class ClipSummary(BaseModel):
     premium_only: bool
     is_trailer: bool = False
+    season_number: int | None = None
+    episode_number: int | None = None
     id: int
     movie_id: int
     title: str
     duration_seconds: int
     stream_url: str
+
+
+class ClipDetail(ClipSummary):
+    movie_kind: CatalogKind
 
 
 class MovieDetail(MovieSummary):

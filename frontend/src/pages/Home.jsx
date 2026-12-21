@@ -124,7 +124,7 @@ function Carousel({ slides }) {
               <div className={s.meta}>
                 <span>{movie.genre.name}</span> <span>{movie.release_year}</span>
               </div>
-              <h1>{movie.title}</h1>
+              <h2>{movie.title}</h2>
               {movie.creator && (
                 <small>
                   {t('movieCredits.director')} · {movie.creator}
@@ -204,9 +204,12 @@ export default function Home() {
     .slice(0, 6)
   return (
     <div className={s.home}>
-      <State query={features}>
-        {!!features.data?.length && <Carousel slides={features.data} />}
-      </State>
+      <div className={s.intro}>
+        <h1 className={s.tagline}>{t('cinema.homeTagline')}</h1>
+        <State query={features}>
+          {!!features.data?.length && <Carousel slides={features.data} />}
+        </State>
+      </div>
       {user && <History partial />}
       <State query={movies}>
         <Shelf title="cinema.selection" path="/movies" items={picks} />

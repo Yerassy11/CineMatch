@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useParams, useLocation } from 'react-router-dom'
+import { Link, Navigate, useParams, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PlayerControls from './PlayerControls'
 import { Lock } from 'lucide-react'
@@ -136,6 +136,14 @@ function Video({ clip, start, retry, room }) {
       })
       .catch(warn)
   }
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (room || !video) return
+    return () => {
+      if (interacted.current && video.currentTime > 0) save(video, video.ended)
+    }
+  }, [url, room, videoRef])
 
   function seekBy(seconds) {
     const video = videoRef.current
@@ -276,6 +284,9 @@ export default function Player() {
   const { clipId } = useParams(),
     q = useData('clips/' + encodeURIComponent(clipId)),
     { t } = useTranslation()
+  if (q.data?.movie_kind === 'series') {
+    return <Navigate replace to={`/movies/${q.data.movie_id}?clip=${q.data.id}#movie-clips`} />
+  }
   return (
     <State query={q}>
       {q.data && (

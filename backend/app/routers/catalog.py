@@ -9,7 +9,7 @@ from ..core.localization import ApiError, Locale
 from ..core.media import POSTER_TYPES, find_media, find_poster
 from ..core.security import OptionalUser
 from ..db.connection import Db, Pool
-from ..models.catalog import CatalogKind, ClipSummary, GenreSummary, MovieDetail, MovieSummary, SearchResults
+from ..models.catalog import CatalogKind, ClipDetail, GenreSummary, MovieDetail, MovieSummary, SearchResults
 from ..models.common import LANGUAGES, MAX_DB_INTEGER
 from ..services.catalog import CLIP_SELECT, MOVIE_SELECT, clip_summary, localized, movie_summary
 from ..services.subscriptions import premium_expiration
@@ -51,7 +51,10 @@ async def movie(movie_id: PathId, db: Db, lang: Locale) -> MovieDetail:
     row = await (await db.execute(MOVIE_SELECT + " WHERE movies.id = %s", (movie_id,))).fetchone()
     if row is None:
         raise ApiError(404, "movie_not_found")
-    clips = await db.execute(CLIP_SELECT + " WHERE clips.movie_id = %s ORDER BY clips.id", (movie_id,))
+    order = "clips.id"
+    if row["kind"] == "series":
+        order = "clips.is_trailer, COALESCE(clips.season_number, 1), clips.episode_number NULLS LAST, clips.id"
+    clips = await db.execute(CLIP_SELECT + " WHERE clips.movie_id = %s ORDER BY " + order, (movie_id,))
     return MovieDetail(
         **movie_summary(row, lang).model_dump(),
         backdrop_url=f"/api/v1/movies/{movie_id}/backdrop" if row["backdrop_filename"] else None,
@@ -82,11 +85,11 @@ async def movie_image(movie_id: int, pool: Pool, field: str) -> FileResponse:
 
 
 @router.get("/clips/{clip_id}")
-async def clip(clip_id: PathId, db: Db, lang: Locale) -> ClipSummary:
+async def clip(clip_id: PathId, db: Db, lang: Locale) -> ClipDetail:
     row = await (await db.execute(CLIP_SELECT + " WHERE clips.id = %s", (clip_id,))).fetchone()
     if row is None:
         raise ApiError(404, "clip_not_found")
-    return clip_summary(row, lang)
+    return ClipDetail(**clip_summary(row, lang).model_dump(), movie_kind=row["movie_kind"])
 
 
 @router.get("/clips/{clip_id}/stream", response_class=FileResponse)

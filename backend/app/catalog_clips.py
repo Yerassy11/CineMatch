@@ -1,6 +1,6 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from .catalog_titles import ANIMATION, DRAMA, SCI_FI, TITLES, CatalogTitle
+from .catalog_titles import ANIMATION, CRIME, DRAMA, SCI_FI, TITLES, CatalogTitle
 from .core.localization import ApiError
 from .core.media import find_media, find_poster
 from .db.connection import connect
@@ -13,6 +13,8 @@ class CatalogClip(CatalogTitle):
     duration_seconds: int
     previous_filename: str | None = None
     is_trailer: bool = False
+    season_number: int | None = None
+    episode_number: int | None = None
 
 
 ANIMATION_CLIPS = (
@@ -112,6 +114,33 @@ OPPENHEIMER = CatalogClip(
 )
 
 
+DEXTER_PILOT = CatalogClip(
+    titles=("Dexter", "Декстер", "Декстер"),
+    descriptions=(
+        "A Miami police blood-spatter analyst leads a secret double life.",
+        "Эксперт полиции Майами по следам крови ведёт тайную двойную жизнь.",
+        "Майами полициясының қан іздері бойынша сарапшысы жасырын қос өмір сүреді.",
+    ),
+    year=2006,
+    poster_filename="dexter.jpg",
+    creator="James Manos Jr.",
+    kind="series",
+    clip_titles=("Dexter", "Декстер", "Декстер"),
+    filename="dexter-1ep.mp4",
+    duration_seconds=3193,
+    season_number=1,
+    episode_number=1,
+)
+
+DEXTER_SECOND_EPISODE = replace(
+    DEXTER_PILOT,
+    clip_titles=("Crocodile", "Крокодил", "Қолтырауын"),
+    filename="dexter-2ep.mp4",
+    duration_seconds=3289,
+    episode_number=2,
+)
+
+
 def available_poster(filename: str) -> str | None:
     try:
         find_poster(filename)
@@ -132,6 +161,8 @@ def import_catalog_clips() -> None:
         (GOOD_WILL_HUNTING, DRAMA),
         (INTERSTELLAR, SCI_FI),
         (OPPENHEIMER, DRAMA),
+        (DEXTER_PILOT, CRIME),
+        (DEXTER_SECOND_EPISODE, CRIME),
     )
     for entry, genre_names in local_entries:
         try:
@@ -194,12 +225,22 @@ def import_catalog_clips() -> None:
                     (entry.filename, movie["id"], entry.previous_filename, entry.filename),
                 )
             db.execute(
-                """INSERT INTO clips (movie_id, title_en, title_ru, title_kk, filename, duration_seconds, is_trailer)
-                SELECT %s, %s, %s, %s, %s, %s, %s
+                """INSERT INTO clips (
+                    movie_id, title_en, title_ru, title_kk, filename, duration_seconds, is_trailer,
+                    season_number, episode_number
+                )
+                SELECT %s, %s, %s, %s, %s, %s, %s, %s, %s
                 WHERE NOT EXISTS (SELECT 1 FROM clips WHERE movie_id = %s AND filename = %s)""",
                 (movie["id"], *entry.clip_titles, entry.filename, entry.duration_seconds, entry.is_trailer,
-                 movie["id"], entry.filename),
+                 entry.season_number, entry.episode_number, movie["id"], entry.filename),
             )
+            if entry.episode_number is not None:
+                db.execute(
+                    """UPDATE clips
+                    SET season_number = COALESCE(season_number, %s), episode_number = COALESCE(episode_number, %s)
+                    WHERE movie_id = %s AND filename = %s AND (season_number IS NULL OR episode_number IS NULL)""",
+                    (entry.season_number, entry.episode_number, movie["id"], entry.filename),
+                )
 
         for entry, filename in (
             (INTERSTELLAR, "interstellar-poster.jpg"),

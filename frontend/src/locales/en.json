@@ -161,6 +161,7 @@
     "hostControls": "The host controls playback"
   },
   "cinema": {
+    "homeTagline": "A whole world in every frame",
     "quality": "Quality",
     "qualityUnavailable": "Quality selection is not available yet.",
     "view": "View all",
@@ -176,6 +177,12 @@
     "featured": "Featured titles"
   },
   "playback": {
+    "episodes": "Episodes",
+    "episodeLabel": "Season {{season}} · Episode {{episode}}",
+    "watchEpisode": "Watch episode",
+    "previousEpisode": "Previous episode",
+    "nextEpisode": "Next episode",
+    "episodeFieldsHint": "Fill in these fields for series episodes.",
     "trailer": "Trailer",
     "watchTrailer": "Watch trailer",
     "videos": "Videos",
@@ -247,6 +254,8 @@
     "request_failed": "The request could not be completed."
   },
   "expires": "Premium · until {{date}}",
+  "season_number": "Season number",
+  "episode_number": "Episode number",
   "optional": "optional",
   "friends": "Friends",
   "pricing": {

@@ -9,6 +9,9 @@ import { Failure } from '../components/Common'
 import { AdminConfirmation, AdminTable, useAdminRows } from './AdminWorkspace'
 import { clock } from '../api/utils'
 import s from './Admin.module.css'
+
+const episodeFields = ['season_number', 'episode_number']
+
 function Editor({ kind, record, close, submit, busy }) {
   const { t, i18n } = useTranslation(),
     genre = kind === 'genres',
@@ -21,13 +24,13 @@ function Editor({ kind, record, close, submit, busy }) {
     for (const key in data) {
       data[key] = data[key].trim()
       if (!data[key]) {
-        if (!key.endsWith('_kk') && !['poster_filename', 'backdrop_filename', 'creator'].includes(key)) return setInvalid(true)
+        if (!key.endsWith('_kk') && !['poster_filename', 'backdrop_filename', 'creator', ...episodeFields].includes(key)) return setInvalid(true)
         data[key] = null
         continue
       }
       if (
         key.endsWith('_id') ||
-        ['duration_seconds', 'release_year'].includes(key)
+        ['duration_seconds', 'release_year', ...episodeFields].includes(key)
       )
         data[key] = Number(data[key])
     }
@@ -37,15 +40,15 @@ function Editor({ kind, record, close, submit, busy }) {
     }
     submit(data)
   }
-  const number = (name, min, max, list) => (
+  const number = (name, min, max, list, required = true) => (
     <Input
       type="number"
-      required
+      required={required}
       min={min}
       max={max}
       name={name}
       label={t(name)}
-      defaultValue={record[name]}
+      defaultValue={record[name] ?? ''}
       list={list}
     />
   )
@@ -123,8 +126,13 @@ function Editor({ kind, record, close, submit, busy }) {
       )}
       {kind === 'clips' && (
         <>
-          {number('movie_id', 1, 'catalog-references')}
+          {number('movie_id', 1, undefined, 'catalog-references')}
           {number('duration_seconds', 1, 86400)}
+          <div className={s.fields}>
+            {number('season_number', 1, 9999, undefined, false)}
+            {number('episode_number', 1, 9999, undefined, false)}
+          </div>
+          <small>{t('playback.episodeFieldsHint')}</small>
           <Input
             label={t('filename')}
             pattern={String.raw`[\p{L}\p{N}][\p{L}\p{N}_\-]*\.mp4`}
