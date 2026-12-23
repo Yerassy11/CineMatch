@@ -15,7 +15,7 @@ from ..core.config import settings
 def database_url() -> str:
     dsn = settings().database_url
     if dsn is None or not dsn.get_secret_value():
-        raise RuntimeError("Set KINOLOG_DATABASE_URL in backend/.env or the environment.")
+        raise RuntimeError("Set CINEMATCH_DATABASE_URL in backend/.env or the environment.")
     return dsn.get_secret_value()
 
 
@@ -30,7 +30,7 @@ def initialize() -> None:
     schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
     with connect() as db:
         if db.info.server_version < 170000 or db.info.parameter_status("server_encoding") != "UTF8":
-            raise RuntimeError("KinoLog requires PostgreSQL 17 or newer with a UTF-8 database.")
+            raise RuntimeError("CineMatch requires PostgreSQL 17 or newer with a UTF-8 database.")
         db.execute("SELECT pg_advisory_xact_lock(2026121901)")
         db.execute(schema)
 

@@ -25,7 +25,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="KinoLog API",
+    title="CineMatch API",
     version="0.2.0",
     lifespan=lifespan,
     openapi_tags=[
@@ -34,7 +34,7 @@ app = FastAPI(
         {"name": "Profile and library", "description": "Profile, watchlist and playback history."},
         {"name": "Administration", "description": "Bilingual catalog CRUD for administrators."},
         {"name": "Subscriptions", "description": "Demo plans and subscription management."},
-        {"name": "Assistant", "description": "Movie recommendations from the KinoLog catalog."},
+        {"name": "Assistant", "description": "Movie recommendations from the CineMatch catalog."},
         {"name": "Friends", "description": "User lookup and friend requests."},
     ],
 )
