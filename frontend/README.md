@@ -1,13 +1,13 @@
-# CineMatch frontend
+# KinoLog frontend
 
-From `frontend`, run `npm ci` and `npm run dev`. On Windows PowerShell, use `npm.cmd` if the PowerShell shim is unavailable. Vite forwards `/api` requests and WebSocket connections to the local backend on port 8000. Production hosting needs a reverse proxy for `/api` and a single-page application fallback to `index.html`.
+Запуск из frontend через npm ci и npm run dev. Vite проксирует /api на локальный backend (порт 8000). Для production нужны reverse proxy для /api и SPA fallback на index.html.
 
-Run `node --test` to test the frontend and `npm run build` to create the production bundle.
+Проверки выполняются командами node --test и npm run build.
 
-## Main flows
+Страница `/subscription` получает тарифы из API. После выбора тарифа она открывает `/payment/:checkoutId`, где можно подтвердить или отменить демонстрационный платёж. Если пользователь пришёл из плеера, после подтверждения можно вернуться к просмотру.
 
-- **Subscriptions.** `/subscription` loads plans from the API. Selecting a plan opens `/payment/:checkoutId`, where the user can confirm or cancel the demo payment. When checkout starts from the player, the user can return to playback after confirmation.
-- **Friends.** Signed-in users can open `/friends` to find users by ID, send requests, and manage incoming and outgoing requests. The user's own ID appears on the profile and friends pages.
-- **Session handling.** Each tab holds its bearer token in `sessionStorage`. Scripts running on the same origin can access it. If logout fails because the server is unavailable, the browser clears the local session and the server session expires separately.
-- **Playback.** The player loads authorized Premium videos into memory before playback. This works best with short MP4 files. A separate playback position is stored for each episode.
-- **Assistant.** Messages are held in page state, and each request is handled independently.
+Раздел `/friends` доступен после входа. В нём можно найти пользователя по ID, отправить заявку и управлять входящими и исходящими заявками. Свой ID отображается в профиле и в разделе друзей.
+
+Bearer token хранится в sessionStorage текущей вкладки. Любой выполняемый в origin JavaScript, включая внедрённый через XSS, может его прочитать. Нельзя подключать недоверенные скрипты. При недоступности сервера выход очищает локальную сессию, но серверная сессия может действовать до истечения срока.
+
+Защищённое видео целиком загружается в память перед воспроизведением. Такой вариант рассчитан на короткие MP4. Сообщения ассистента хранятся только в состоянии страницы, каждый запрос независим.
