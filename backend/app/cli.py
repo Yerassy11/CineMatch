@@ -32,7 +32,7 @@ def create_admin(email: str, display_name: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Manage the KinoLog database.")
+    parser = argparse.ArgumentParser(description="Manage the CineMatch database.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("seed", help="Import the bundled catalog videos and their posters")
     commands.add_parser("seed-clips", help="Import the local catalog clips and their available posters")

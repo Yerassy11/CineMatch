@@ -154,6 +154,7 @@ activemq-data/
 .envrc
 .venv
 /backend/data/
+/README.md
 /frontend/node_modules/
 /frontend/.env.local
 /frontend/.env.*.local
