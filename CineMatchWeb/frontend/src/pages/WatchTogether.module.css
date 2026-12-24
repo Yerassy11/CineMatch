@@ -1,0 +1,273 @@
+.room {
+  width: 100%;
+  max-width: 1300px;
+  margin-inline: auto;
+  display: grid;
+  gap: 20px;
+}
+
+.back,
+.label,
+.header,
+.participants,
+.chat h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.back {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.back:hover {
+  color: white;
+}
+
+.header {
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #ffffff18;
+}
+
+.label {
+  margin-bottom: 8px;
+  color: #ff96b4;
+  font-weight: 600;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid #ffffff24;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d6a365;
+}
+
+.status[data-connected='true']::before {
+  background: #82cfab;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 32%);
+  align-items: start;
+  gap: 16px;
+}
+
+.viewer,
+.chat,
+.invite,
+.notice {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #ffffff14;
+  border-radius: 16px;
+  background: #212126;
+}
+
+.invite {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.inviteRow,
+.invitePages,
+.replay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.inviteFriends {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff18;
+}
+
+.invite label {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.invite input,
+.invite select,
+.composer input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+  background: #151519;
+}
+
+.replay {
+  padding: 12px 16px;
+  border-top: 1px solid #ffffff18;
+  background: #35252d;
+  font-size: 0.875rem;
+}
+
+.replay p {
+  flex: 1 1 190px;
+}
+
+.participants {
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  gap: 12px 18px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.participants span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.participants button {
+  margin-inline-start: auto;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: clamp(360px, 42vw, 620px);
+}
+
+.chat h2 {
+  padding: 16px;
+  border-bottom: 1px solid #ffffff18;
+  font-size: 1rem;
+}
+
+.messages {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+}
+
+.message {
+  max-width: 92%;
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 12px 12px 12px 3px;
+  background: #303037;
+  overflow-wrap: anywhere;
+}
+
+.message[data-own='true'] {
+  justify-self: end;
+  border-radius: 12px 12px 3px 12px;
+  background: #4a2736;
+}
+
+.message > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+
+.message strong,
+.message time {
+  font-size: 0.75rem;
+}
+
+.message time {
+  color: var(--muted);
+}
+
+.message p {
+  white-space: pre-wrap;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #ffffff18;
+}
+
+.reactions {
+  display: flex;
+  gap: 6px;
+  padding: 4px 12px;
+}
+
+.reactions button {
+  min-height: 38px;
+  width: 38px;
+  background: #303037;
+}
+
+.composer button[aria-pressed='true'],
+.timecode[data-requested='true'] {
+  background: #64364b;
+}
+
+.timecode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #1c1b20;
+  color: #ffc0d4;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.timecode:hover:not(:disabled) {
+  background: #624655;
+}
+
+.chat [role='alert'],
+.notice {
+  padding: 12px 16px;
+}
+
+@media (max-width: 1050px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat {
+    height: 380px;
+  }
+}
+
+@media (max-width: 480px) {
+  .invite label {
+    flex-basis: 100%;
+  }
+}
