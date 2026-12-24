@@ -1,0 +1,160 @@
+.pricing {
+  container-type: inline-size;
+  width: min(100%, 1320px);
+  margin-inline: auto;
+  display: grid;
+  gap: 26px;
+  text-align: center;
+}
+.heading {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 12px 0 30px;
+}
+.heading strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.1rem;
+}
+.heading h1 {
+  font-size: clamp(2.1rem, 4.6cqw, 3.8rem);
+  margin-top: 10px;
+  text-wrap: balance;
+}
+.heading p {
+  font-size: clamp(1rem, 1.65cqw, 1.25rem);
+  text-wrap: balance;
+}
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2cqw, 28px);
+}
+.plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #222226;
+  border: 1px solid #ffffff0d;
+  border-radius: 24px;
+  padding: clamp(24px, 3cqw, 40px) clamp(16px, 2.25cqw, 30px);
+}
+.plan[data-featured='true'] {
+  border-color: var(--accent);
+}
+.ribbon {
+  position: absolute;
+  top: 0;
+  transform: translateY(-50%);
+  background: var(--raspberry);
+  border-radius: 30px;
+  padding: 8px 20px;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+}
+.icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;
+  background: #ffffff13;
+  display: grid;
+  place-items: center;
+}
+.plan h2 {
+  margin: 18px 0 30px;
+  font-size: clamp(1.18rem, 2cqw, 1.6rem);
+}
+.price {
+  font-size: clamp(1.65rem, 3.2cqw, 2.75rem);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+.plan p {
+  margin-top: 12px;
+  min-height: 1.5em;
+}
+.plan ul {
+  text-align: left;
+  list-style: none;
+  width: 100%;
+  padding: 0;
+  margin: 32px 0 42px;
+  display: grid;
+  gap: 16px;
+  font-size: clamp(0.9rem, 1.45cqw, 1.1rem);
+}
+.plan li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.plan li svg {
+  flex: none;
+  margin-top: 2px;
+}
+.plan button,
+.free {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: auto;
+  border-radius: 14px;
+  color: white;
+  background: #ffffff20;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.free {
+  color: #ddd;
+}
+.plan[data-featured='true'] button {
+  background: var(--raspberry);
+}
+.plan button:hover:not(:disabled) {
+  background: var(--accent);
+}
+@container (max-width: 790px) {
+  .plans {
+    grid-template-columns: minmax(0, 460px);
+    justify-content: center;
+    gap: 32px;
+  }
+  .heading {
+    padding-bottom: 6px;
+  }
+  .plan {
+    padding: 26px 22px;
+  }
+  .plan h2 {
+    margin: 12px 0 16px;
+  }
+  .plan p:empty {
+    display: none;
+  }
+  .plan ul {
+    margin: 22px 0;
+    gap: 10px;
+  }
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.offer strong {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.payment {
+  width: min(100%, 680px);
+}

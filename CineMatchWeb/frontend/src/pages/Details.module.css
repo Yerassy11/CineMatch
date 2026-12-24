@@ -1,0 +1,116 @@
+.details {
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+  display: grid;
+  gap: clamp(26px, 4vw, 48px);
+}
+
+.details[data-wide='true'] {
+  max-width: 1280px;
+}
+
+.section {
+  display: grid;
+  gap: 16px;
+  scroll-margin-top: 20px;
+  min-width: 0;
+}
+
+.section:last-child {
+  padding-top: 24px;
+  border-top: 1px solid #ffffff18;
+}
+
+.watch {
+  display: grid;
+  gap: 14px;
+}
+
+.current,
+.empty,
+.playlist {
+  min-width: 0;
+  background: #222226;
+  border: 1px solid #ffffff12;
+  border-radius: 16px;
+}
+
+.current {
+  overflow: hidden;
+}
+
+.clipTitle,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.clipName {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.clipName small {
+  color: var(--muted);
+}
+
+.clipTitle h3 {
+  font-size: 1rem;
+}
+
+.episodeNav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid #ffffff12;
+}
+
+.empty svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.playlist {
+  list-style: none;
+  padding: 6px;
+  align-self: start;
+  max-height: 32rem;
+  overflow-y: auto;
+}
+
+.playlist button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.playlist button:hover {
+  background: #ffffff0d;
+}
+
+.playlist button[aria-current='true'] {
+  background: #ffffff14;
+}
+
+.playlist button[aria-current='true'] svg {
+  color: #ff87a6;
+}
+
+@media (min-width: 1200px) {
+  .watch[data-playlist='true'] {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 29%);
+  }
+}
