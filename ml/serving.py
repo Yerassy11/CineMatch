@@ -1,11 +1,11 @@
 """CineMatch model for the backend: loads models/cinematch_1000.joblib (saved by notebook 04).
 
-Hybrid of item-based CF, SVD, content-based and popularity, with a reason for every film.
+Hybrid of item-based CF, SVD, EASE, content-based and popularity, with a reason for every film.
 
     from ml.serving import CineMatchModel
     model = CineMatchModel.load("models/cinematch_1000.joblib")   # once, at API startup
 
-    model.recommend(ratings={318: 5.0, 2571: 4.5, 296: 2.0})          # user with ratings (from DB)
+    model.recommend(ratings={318: 5.0, 2571: 4.5, 296: 2.0})          # user with ratings (from DB), oldest -> newest
     model.recommend(favourite_movies=[1, 2571, 79132])                 # new user: favourite films
     model.recommend(favourite_genres=["Sci-Fi", "Thriller"])           # new user: genres only
     model.search("matrix")        # title search for the favourites picker
@@ -26,7 +26,7 @@ import scipy.sparse as sp
 from sklearn.preprocessing import normalize
 
 RELEVANT = 4.0
-COMPONENTS = ("cf", "svd", "content", "pop")
+COMPONENTS = ("cf", "svd", "ease", "content", "pop")
 
 
 def _minmax(x: np.ndarray) -> np.ndarray:
@@ -41,6 +41,9 @@ class CineMatchModel:
         self.S = artifact["S"].tocsr()
         self.V = np.asarray(artifact["V"], dtype=np.float32)          # SVD item factors
         self.V_unit = normalize(self.V)
+        self.B = np.asarray(artifact["B"], dtype=np.float32) if "B" in artifact else None   # EASE weights
+        self.svd_binary = bool(artifact["meta"].get("svd_binary", False))
+        self.cf_half_life = float(artifact["meta"].get("cf_recency_half_life", 0) or 0)
         self.genre_encoder = artifact["genre_encoder"]
         self.n_genres = len(self.genre_encoder.classes_)
         self.pop = artifact["popularity"]
@@ -48,6 +51,9 @@ class CineMatchModel:
         self.idx = {int(m): i for i, m in enumerate(self.catalog["movieId"])}
         self.titles = self.catalog["title"].tolist()
         self.genre_lists = self.catalog["genres"].tolist()
+        people = lambda col: [[p.strip() for p in str(v).split("|") if p.strip() and str(v) != "nan"]
+                              for v in self.catalog.get(col, [""] * len(self.catalog))]
+        self.directors, self.cast = people("director"), people("cast")
         self.warm = {c: float(self.meta["weights_warm"].get(c, 0.0)) for c in COMPONENTS}
         self.cold = {c: float(self.meta["weights_cold"].get(c, 0.0)) for c in COMPONENTS}
         self.min_warm = int(self.meta.get("min_ratings_for_warm", 10))
@@ -81,10 +87,20 @@ class CineMatchModel:
         if np.allclose(c, 0):
             c = np.ones_like(vals)
         user = sp.csr_matrix((c, (np.zeros(len(cols), int), cols)), shape=(1, len(self.idx)))
+        watched = sp.csr_matrix((np.ones(len(cols), np.float32), (np.zeros(len(cols), int), cols)),
+                                shape=(1, len(self.idx)))
 
+        cf_user = user
+        if self.cf_half_life and len(known) >= self.min_warm:      # newer ratings weigh more
+            age = np.arange(len(known))[::-1]
+            cf_user = user.multiply(sp.csr_matrix(
+                (np.power(0.5, age / self.cf_half_life).astype(np.float32), (np.zeros(len(cols), int), cols)),
+                shape=(1, len(self.idx)))).tocsr()
         parts = {
-            "cf": _minmax((user @ self.S.T).toarray().ravel()),
-            "svd": _minmax(np.asarray(user @ self.V).ravel() @ self.V.T),
+            "cf": _minmax((cf_user @ self.S.T).toarray().ravel()),
+            "svd": _minmax(np.asarray((watched if self.svd_binary else user) @ self.V).ravel() @ self.V.T),
+            "ease": (_minmax(np.asarray(watched @ self.B).ravel()) if self.B is not None
+                     else np.zeros(len(self.idx), dtype=np.float32)),
             "content": _minmax((normalize(user @ self.X) @ self.X.T).toarray().ravel()),
             "pop": self.pop["prior"],
         }
@@ -132,7 +148,11 @@ class CineMatchModel:
     def _explain(self, i: int, liked: list[int], parts: dict, w: dict) -> tuple[str, str]:
         contrib = {c: w[c] * parts[c][i] for c in COMPONENTS}
         for source in sorted(contrib, key=contrib.get, reverse=True):
-            if source == "svd":
+            if source == "ease" and self.B is not None:
+                w_from = self.B[liked, i]
+                if w_from.max(initial=0) > 0:
+                    return f"People who watched {self.titles[liked[int(w_from.argmax())]]} often watch this too", "ease"
+            elif source == "svd":
                 sims = self.V_unit[liked] @ self.V_unit[i]
                 if sims.max(initial=0) > 0:
                     return f"Fans of {self.titles[liked[int(sims.argmax())]]} tend to enjoy this too", "svd"
@@ -144,8 +164,17 @@ class CineMatchModel:
                 sims = (self.X[liked] @ self.X[i].T).toarray().ravel()
                 if sims.max(initial=0) > 0:
                     j = liked[int(sims.argmax())]
+                    same_dir = [d for d in self.directors[i] if d in self.directors[j]]
+                    same_cast = [c for c in self.cast[i] if c in self.cast[j]]
                     common = [g for g in self.genre_lists[i] if g in self.genre_lists[j]][:2]
-                    why = f"shares its {' / '.join(common).lower()} genre" if common else "has a similar story and style"
+                    if same_dir:
+                        why = f"same director ({same_dir[0]})"
+                    elif same_cast:
+                        why = f"also stars {same_cast[0]}"
+                    elif common:
+                        why = f"shares its {' / '.join(common).lower()} genre"
+                    else:
+                        why = "has a similar story and style"
                     return f"Because you liked {self.titles[j]}: {why}", "content"
             else:
                 return self._pop_reason(i), "pop"
