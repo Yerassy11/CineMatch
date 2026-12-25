@@ -26,7 +26,8 @@ async def movie_preferences(db: AsyncDb, user_id: int) -> dict[int, tuple[float,
             UNION ALL
             SELECT movie_id, NULL, FALSE, TRUE, 0.0, added_at FROM watchlist WHERE user_id = %(user)s
             UNION ALL
-            SELECT clips.movie_id, NULL, FALSE, FALSE, played.coverage, to_timestamp(progress.updated_at)
+            SELECT clips.movie_id, NULL, FALSE, FALSE, played.coverage,
+                   COALESCE(progress.watched_at, to_timestamp(progress.updated_at))
             FROM progress JOIN clips ON clips.id = progress.clip_id
             CROSS JOIN LATERAL (
                 SELECT sum(upper(span) - lower(span)) / (1000.0 * clips.duration_seconds) AS coverage

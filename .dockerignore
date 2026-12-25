@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!nginx.conf
+!ml/requirements.txt
+!CineMatchWeb/backend/requirements.txt
+!CineMatchWeb/backend/app/**
+!CineMatchWeb/backend/demo_media/**
+!CineMatchWeb/frontend/package*.json
+!CineMatchWeb/frontend/index.html
+!CineMatchWeb/frontend/vite.config.js
+!CineMatchWeb/frontend/src/**
+!CineMatchWeb/frontend/public/**
+**/__pycache__/
+**/.env*

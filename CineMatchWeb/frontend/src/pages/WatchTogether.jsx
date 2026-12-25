@@ -9,6 +9,7 @@ import { Button, IconButton } from '../components/ui/Controls'
 import { clock } from '../api/utils'
 import { ClipPlayback } from './Player'
 import RoomInvitation from './RoomInvitation'
+import { RelatedMovies } from './ForYou'
 import { roomPosition, useWatchRoom } from './useWatchRoom'
 import s from './WatchTogether.module.css'
 
@@ -216,6 +217,7 @@ function Room({ roomId }) {
           ) : <div className="skeleton" role="status">{t('loading')}</div>}
         </>
       )}
+      {connected && room.state?.guestName && <RelatedMovies roomId={roomId} />}
     </article>
   )
 }

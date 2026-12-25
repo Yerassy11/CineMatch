@@ -213,8 +213,7 @@ export default function Home() {
       </div>
       {user && <History partial />}
       {!!recommendations.data?.movies.length && (
-        <Shelf title={recommendations.data.mode === 'popular' ? 'cinema.popular' : 'cinema.forYou'}
-          path="/movies" items={recommendations.data.movies} />
+        <Shelf title="cinema.forYou" path="/for-you" items={recommendations.data.movies} />
       )}
       <State query={movies}>
         <Shelf title="cinema.selection" path="/movies" items={picks} />

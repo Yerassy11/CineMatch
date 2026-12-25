@@ -6,6 +6,7 @@ import { useData, useSession } from '../Session'
 import { clock } from '../api/utils'
 import { State } from '../components/Common'
 import MovieFeedback from '../components/MovieFeedback'
+import { RelatedMovies } from './ForYou'
 import { MovieHeader } from '../components/Movies'
 import { Button } from '../components/ui/Controls'
 import { ClipPlayback } from './Player'
@@ -148,6 +149,7 @@ export default function Details() {
   return (
     <State query={query}>
       {query.data && <MovieDetails key={query.data.id} movie={query.data} />}
+      {query.data?.kind === 'movie' && <RelatedMovies movieId={query.data.id} />}
     </State>
   )
 }

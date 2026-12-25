@@ -11,7 +11,7 @@ import s from './Movies.module.css'
 
 const entryPath = (movie) => (movie.kind === 'series' ? '/series/' : '/movies/') + movie.id
 
-function Poster({ movie, loading = 'lazy' }) {
+export function Poster({ movie, loading = 'lazy' }) {
   return (
     <div className={s.poster} aria-hidden="true">
       <Film size={42} strokeWidth={1.4} />

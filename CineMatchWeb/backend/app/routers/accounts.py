@@ -1,13 +1,12 @@
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter
 from psycopg.errors import ForeignKeyViolation
 from psycopg.rows import DictRow
 from psycopg.types.multirange import Multirange
 from psycopg.types.range import Range
 from pydantic import Field
-from starlette.concurrency import run_in_threadpool
 
 from ..core.localization import ApiError, Locale
 from ..core.security import CurrentUser
@@ -16,9 +15,8 @@ from ..models.accounts import Profile, ProfileUpdate
 from ..models.catalog import MovieSummary
 from ..models.common import Input, RecordId
 from ..models.common import Language
-from ..models.library import ProgressInput, Recommendations, SavedProgress
+from ..models.library import ProgressInput, SavedProgress
 from ..services.catalog import CLIP_PREMIUM, MOVIE_SELECT, clip_summary, movie_summary
-from ..services.feedback import movie_preferences
 from .parameters import PathId
 
 
@@ -130,23 +128,6 @@ async def record_movie_click(movie_id: PathId, user: CurrentUser, db: Db) -> Non
     await db.commit()
 
 
-@router.get("/recommendations")
-async def recommendations(request: Request, user: CurrentUser, db: Db, lang: Locale) -> Recommendations:
-    model = request.app.state.recommender
-    if model is None:
-        return Recommendations(mode="unavailable", movies=[])
-
-    preferences = await movie_preferences(db, user["id"])
-    cursor = await db.execute("SELECT movielens_id FROM movies WHERE movielens_id IS NOT NULL AND kind = 'movie'")
-    available = {row["movielens_id"] async for row in cursor}
-    ids, personal = await run_in_threadpool(model.rank, preferences, available, 10)
-    cursor = await db.execute(
-        MOVIE_SELECT + " WHERE movies.movielens_id = ANY(%s) AND movies.kind = 'movie'", (ids,),
-    )
-    movies = {row["movielens_id"]: movie_summary(row, lang) async for row in cursor}
-    return Recommendations(mode="personal" if personal else "popular", movies=[movies[m] for m in ids if m in movies])
-
-
 PROGRESS_SELECT = f"""
     SELECT clips.*, {CLIP_PREMIUM} AS effective_premium, progress.position_seconds, progress.updated_at
     FROM progress JOIN clips ON clips.id = progress.clip_id
@@ -185,12 +166,14 @@ async def update_progress(
         raise ApiError(422, "invalid_position")
     watched = Multirange(Range(start, end) for start, end in data.watched_ranges)
     await db.execute(
-        """INSERT INTO progress (user_id, clip_id, position_seconds, updated_at, watched_ranges)
-        VALUES (%s, %s, %s, %s, %s::int4multirange)
+        """INSERT INTO progress (user_id, clip_id, position_seconds, updated_at, watched_ranges, watched_at)
+        VALUES (%s, %s, %s, %s, %s::int4multirange, CASE WHEN %s THEN CURRENT_TIMESTAMP END)
         ON CONFLICT (user_id, clip_id) DO UPDATE SET
             position_seconds = excluded.position_seconds, updated_at = excluded.updated_at,
-            watched_ranges = progress.watched_ranges + excluded.watched_ranges""",
-        (user["id"], clip_id, data.position_seconds, int(time.time()), watched),
+            watched_ranges = progress.watched_ranges + excluded.watched_ranges,
+            watched_at = CASE WHEN progress.watched_ranges @> excluded.watched_ranges
+                              THEN progress.watched_at ELSE excluded.watched_at END""",
+        (user["id"], clip_id, data.position_seconds, int(time.time()), watched, bool(data.watched_ranges)),
     )
     if data.event:
         await db.execute(

@@ -295,7 +295,7 @@
   }
   .side nav {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
   }
   .side nav a {
     justify-content: center;

@@ -18,6 +18,9 @@ class CineMatchV5:
         self.movie_ids = artifact["catalog"]["movieId"].to_numpy()
         self.index = {int(movie_id): col for col, movie_id in enumerate(self.movie_ids)}
         self.content = artifact["X"]
+        self.genres = artifact["genre_encoder"]
+        self.directors = [set(str(value).split("|")) - {"", "nan", "None"}
+                          for value in artifact["catalog"]["director"]]
         self.similar = artifact["S"]
         self.svd = artifact["V"]
         self.ease = artifact["B"]
@@ -38,23 +41,72 @@ class CineMatchV5:
         user = np.linalg.solve(self.als_base + (factors.T * (confidence - 1)) @ factors, factors.T @ confidence)
         return self.als["Y"] @ user
 
-    def rank(self, preferences: dict[int, tuple[float, bool]], available: set[int], limit: int):
+    def profile_scores(self, preferences, genres):
         known = [(self.index[movie_id], rating, explicit) for movie_id, (rating, explicit) in preferences.items()
                  if movie_id in self.index]
-        has_taste = any(rating >= self.meta["positive_threshold"] or not explicit for _, rating, explicit in known)
-        scores = self.taste_scores(known) if has_taste else self.popularity["scores"]
-        candidates = available.difference(preferences).intersection(self.index)
-        ordered = sorted(candidates, key=lambda movie_id: (-scores[self.index[movie_id]], self.index[movie_id]))
-        return ordered[:limit], has_taste
+        anchors = [col for col, rating, explicit in known
+                   if rating >= self.meta["positive_threshold"] or not explicit]
+        genre_scores = None
+        if genres:
+            vector = np.isin(self.genres.classes_, genres).astype(np.float32)
+            genre_scores = minmax(np.asarray(self.content[:, :len(vector)] @ vector).ravel())
+        if not anchors:
+            if genre_scores is not None:
+                return genre_scores, "genres", []
+            return minmax(self.popularity["scores"]), "popular", []
+        warm = sum(explicit for _, _, explicit in known) >= self.meta["min_ratings_for_warm"]
+        scores = self.taste_scores(known, warm)
+        if genre_scores is not None:
+            scores = 0.8 * scores + 0.2 * genre_scores
+        return minmax(scores), "warm" if warm else "cold", anchors
 
-    def taste_scores(self, known):
+    def recommend(self, available, profiles, limit, similar_to=None):
+        excluded = set()
+        if similar_to is not None:
+            if similar_to not in self.index:
+                return "similar", []
+            anchors = [self.index[similar_to]]
+            scores = minmax((self.content @ self.content[anchors].T).toarray().ravel())
+            excluded.add(similar_to)
+            mode = "similar"
+        else:
+            results = []
+            for preferences, genres in profiles:
+                excluded.update(preferences)
+                results.append(self.profile_scores(preferences, genres))
+            scores, mode, anchors = results[0]
+            if len(results) == 2:
+                scores = (scores + results[1][0]) / 2
+                mode, anchors = "group", []
+
+        ranked = []
+        for col in np.argsort(-scores, kind="stable"):
+            movie_id = int(self.movie_ids[col])
+            if movie_id not in available or movie_id in excluded:
+                continue
+            reason, based_on = mode, None
+            if anchors:
+                similarity = (self.content[anchors] @ self.content[col].T).toarray().ravel()
+                best = anchors[int(similarity.argmax())]
+                if similarity.max() > 0:
+                    based_on = int(self.movie_ids[best])
+                    reason = "same_director" if self.directors[best] & self.directors[col] else "similar"
+                else:
+                    reason = "taste"
+            elif mode == "genres" and scores[col] <= 0:
+                continue
+            ranked.append((movie_id, float(scores[col]), reason, based_on))
+            if len(ranked) == limit:
+                break
+        return mode, ranked
+
+    def taste_scores(self, known, warm):
         cols = np.array([col for col, _, _ in known])
         ratings = np.array([rating for _, rating, _ in known], dtype=np.float32)
         explicit = np.array([explicit for _, _, explicit in known])
         threshold = self.meta["positive_threshold"]
         positive = ratings >= threshold
         age = np.arange(len(ratings) - 1, -1, -1)
-        warm = len(known) >= self.meta["min_ratings_for_warm"]
         seeds = not warm and positive.all()
 
         def sparse(values):

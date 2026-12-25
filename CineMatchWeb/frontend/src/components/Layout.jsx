@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import {
   House,
+  Bot,
   Clapperboard,
   Tv,
   Sparkles,
@@ -22,13 +23,15 @@ import { Button } from './ui/Controls'
 import { languages, labels } from '../i18n'
 import { Failure } from './Common'
 import Footer from './Footer'
+import { PreferencePrompt } from '../pages/ForYou'
 import { NotificationBell } from '../pages/Notifications'
 import s from '../App.module.css'
 const nav = [
   ['', House, 'home'],
+  ['for-you', Sparkles, 'cinema.forYou'],
   ['movies', Clapperboard, 'films'],
   ['series', Tv, 'series'],
-  ['assistant', Sparkles, 'assistant'],
+  ['assistant', Bot, 'assistant'],
   ['watchlist', Bookmark, 'watchlist'],
   ['history', History, 'history'],
   ['profile', UserRound, 'profile'],
@@ -223,6 +226,7 @@ export function AppLayout() {
       <div className={showFooter ? s.withFooter : undefined}>
         <Header />
         <main>
+          {!admin && !player && <PreferencePrompt />}
           <Outlet />
         </main>
         {showFooter && (

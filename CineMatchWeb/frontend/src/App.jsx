@@ -1,4 +1,5 @@
 import Home from './pages/Home'
+import ForYou from './pages/ForYou'
 import { lazy, Suspense } from 'react'
 import { Routes, Route, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="subscription" element={<Subscription />} />
           <Route path="profiles/:userId" element={<PublicProfile />} />
           <Route element={<Guard />}>
+            <Route path="for-you" element={<ForYou />} />
             <Route path="rooms/:roomId" element={
               <Suspense fallback={<div className="skeleton" role="status">{t('loading')}</div>}>
                 <WatchTogether />
