@@ -32,6 +32,25 @@ py -3.13 -m venv .venv
 
 The first two Python setup commands are only needed when creating the virtual environment or installing dependencies. The API applies `backend/app/db/schema.sql` at startup. The seed command imports catalog entries and links available media and artwork.
 
+### Import the MovieLens catalog
+
+Put the trusted local `cinematch_5000_v5.joblib` export in `backend/artifacts/`. With `CINEMATCH_DATABASE_URL` configured, run these commands from `CineMatchWeb/backend` after seeding the bundled titles:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r ../../ml/requirements.txt
+.\.venv\Scripts\python.exe -m app.cli import-movies
+```
+
+The importer uses the 5,000 titles embedded in the model. It matches existing movies by English title and year where the match is unique, preserving local IDs and media. Re-running the command preserves existing MovieLens IDs. Imported films have catalog metadata and poster links where available. Playback requires a separate media entry.
+
+### Explicit and implicit feedback
+
+The deployed V5 recommender combines explicit ratings with server-side favorites, Watchlist entries, and watched portions of movie videos. The API converts these interactions into preference signals at inference time. An explicit site rating is divided by two and takes priority over other signals for that title. The implicit scale assigns 5.0 for a favorite, 4.5 for at least 90% watched, 4.0 for at least 70%, 3.5 for a Watchlist entry, and 3.0 for at least 30%, in that priority order. The weaker implicit signals use content similarity so they can still influence candidates below V5's positive-rating threshold. With stronger signals present, the weak content score contributes 10% of the ranking.
+
+The player submits played intervals with its existing progress updates. PostgreSQL merges overlapping intervals, so rewatches do not double-count and seeking alone does not earn viewing credit. Trailers and historical resume positions are excluded from viewing-based ratings. Card opens and playback milestones are collected separately for analysis. Existing browser favorites are uploaded when the signed-in user next loads their favorites in that browser.
+
+`GET /api/v1/me/recommendations` serves up to ten catalog movies and falls back to weighted popularity for users without positive signals. It needs the imported catalog, the V5 artifact, and the ML dependencies listed above. These inference changes use the original MovieLens training and export. The effect on recommendation quality has not been measured in an online experiment.
+
 In another terminal, from the project root:
 
 ```powershell

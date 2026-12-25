@@ -167,6 +167,8 @@
     "qualityUnavailable": "Quality selection is not available yet.",
     "view": "View all",
     "selection": "From the catalog",
+    "popular": "Popular movies",
+    "forYou": "For you",
     "genres": "Browse by genre",
     "pause": "Pause",
     "seek": "Seek",

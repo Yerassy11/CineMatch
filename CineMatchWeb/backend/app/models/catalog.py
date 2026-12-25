@@ -33,7 +33,7 @@ class MovieInput(Input):
     description_ru: Description
     title_kk: ShortText | None = None
     description_kk: Description | None = None
-    release_year: Annotated[int, Field(ge=1888, le=2100)]
+    release_year: Annotated[int, Field(ge=1888, le=2100)] | None
     genre_id: RecordId
 
 
@@ -76,7 +76,7 @@ class MovieSummary(BaseModel):
     id: int
     title: str
     description: str
-    release_year: int
+    release_year: int | None
     genre: GenreSummary
 
 

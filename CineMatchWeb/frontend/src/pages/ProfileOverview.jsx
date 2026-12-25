@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Bookmark, Heart, Play, Star } from 'lucide-react'
 import { useData, useLibrary, useSession } from '../Session'
 import { clock } from '../api/utils'
@@ -117,20 +117,11 @@ function ProfileFriend({ person }) {
 
 export default function ProfileOverview({ stats }) {
   const { t } = useTranslation()
-  const { lang, call } = useSession()
-  const { ids } = useFavorites()
+  const favorites = useFavorites()
   const [all, setAll] = useState(false)
   const friends = useData('me/friends', { limit: 3 })
-  const favorites = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: ['movies/' + id, lang, undefined],
-      queryFn: ({ signal }) => call('movies/' + id, { lang, signal }),
-      retry: false,
-    })),
-  })
-  const movies = favorites.flatMap((q) => (q.data ? [q.data] : []))
+  const movies = favorites.data ?? []
   const genres = [...new Set(movies.map((m) => m.genre.name))]
-  const failed = favorites.find((q) => q.error)
   return (
     <div className={s.dashboard}>
       <div className={s.column}>
@@ -147,9 +138,9 @@ export default function ProfileOverview({ stats }) {
               </button>
             )}
           </div>
-          {!ids.length && <p>{t('favorites.empty')}</p>}
-          {favorites.some((q) => q.isPending) && <small role="status">{t('loading')}</small>}
-          <Failure error={failed?.error} retry={failed?.refetch} />
+          {favorites.isSuccess && !movies.length && <p>{t('favorites.empty')}</p>}
+          {favorites.isPending && <small role="status">{t('loading')}</small>}
+          <Failure error={favorites.error} retry={favorites.refetch} />
           {!!movies.length && (
             <div className={s.favorites}>
               {(all ? movies : movies.slice(0, 5)).map((movie) => (
@@ -157,7 +148,6 @@ export default function ProfileOverview({ stats }) {
               ))}
             </div>
           )}
-          <small>{t('favorites.local')}</small>
         </section>
       </div>
       <div className={s.column}>

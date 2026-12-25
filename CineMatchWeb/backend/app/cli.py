@@ -1,5 +1,6 @@
 import argparse
 from getpass import getpass
+from pathlib import Path
 
 from psycopg.errors import UniqueViolation
 from pydantic import ValidationError
@@ -7,6 +8,7 @@ from pydantic import ValidationError
 from .catalog_clips import import_catalog_clips
 from .core.security import password_hash
 from .db.connection import connect, initialize
+from .import_movies import DEFAULT_ARTIFACT, import_model_catalog
 from .models.accounts import Register
 
 
@@ -36,6 +38,8 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("seed", help="Import the bundled catalog videos and their posters")
     commands.add_parser("seed-clips", help="Import the local catalog clips and their available posters")
+    catalog = commands.add_parser("import-movies", help="Import the 5,000 films in the model catalog")
+    catalog.add_argument("--artifact", type=Path, default=DEFAULT_ARTIFACT, help="Path to a trusted local model artifact")
     admin = commands.add_parser("create-admin", help="Create an administrator account")
     admin.add_argument("email")
     admin.add_argument("--name", default="Administrator")
@@ -44,6 +48,8 @@ def main() -> None:
     initialize()
     if args.command in {"seed", "seed-clips"}:
         import_catalog_clips()
+    elif args.command == "import-movies":
+        import_model_catalog(args.artifact)
     else:
         create_admin(args.email, args.name)
 

@@ -41,7 +41,7 @@ async def movies(
         params.append(kind)
     if filters:
         query += " WHERE " + " AND ".join(filters)
-    query += " ORDER BY movies.release_year DESC, movies.id DESC LIMIT %s OFFSET %s"
+    query += " ORDER BY movies.release_year DESC NULLS LAST, movies.id DESC LIMIT %s OFFSET %s"
     rows = await db.execute(query, (*params, limit, offset))
     return [movie_summary(row, lang) async for row in rows]
 

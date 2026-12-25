@@ -24,7 +24,7 @@ function Editor({ kind, record, close, submit, busy }) {
     for (const key in data) {
       data[key] = data[key].trim()
       if (!data[key]) {
-        if (!key.endsWith('_kk') && !['poster_filename', 'backdrop_filename', 'creator', ...episodeFields].includes(key)) return setInvalid(true)
+        if (!key.endsWith('_kk') && !['poster_filename', 'backdrop_filename', 'creator', 'release_year', ...episodeFields].includes(key)) return setInvalid(true)
         data[key] = null
         continue
       }
@@ -116,7 +116,7 @@ function Editor({ kind, record, close, submit, busy }) {
             maxLength={120}
             defaultValue={record.creator ?? ''}
           />
-          {number('release_year', 1888, 2100)}
+          {number('release_year', 1888, 2100, undefined, !record.id || record.release_year != null)}
           {number('genre_id', 1, 'catalog-references')}
           <label>
             <input name="premium_only" type="checkbox" defaultChecked={record.premium_only} />{' '}
@@ -234,7 +234,7 @@ export default function Admin({ kind }) {
               <tr key={item.id}>
                 <td>#{item.id}</td>
                 <td><strong>{itemTitle(item)}</strong></td>
-                <td>{kind === 'movies' ? t(item.kind === 'series' ? 'seriesKind' : 'filmKind') + ' · ' + item.release_year
+                <td>{kind === 'movies' ? t(item.kind === 'series' ? 'seriesKind' : 'filmKind') + (item.release_year == null ? '' : ' · ' + item.release_year)
                   : kind === 'clips' ? item.filename + ' · ' + clock(item.duration_seconds) : item.name_en}</td>
                 <td><div className={s.actions}>
                   <Button disabled={write.isPending} onClick={() => { setDeleting(null); write.reset(); open(item) }}>{t('edit')}</Button>

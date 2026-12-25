@@ -26,7 +26,7 @@ async def catalog_candidates(db: AsyncDb, message: str, lang: Language) -> list[
                 movies.description_ru, movies.description_en, movies.description_kk,
                 genres.name_ru, genres.name_en, genres.name_kk)
                 COLLATE pg_c_utf8), keyword.term) > 0
-        ) DESC, movies.release_year DESC, movies.id DESC
+        ) DESC, movies.release_year DESC NULLS LAST, movies.id DESC
         LIMIT 12
         """,
         (terms,),

@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import logging
+from zlib import error as CompressionError
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,7 +13,20 @@ from starlette.concurrency import run_in_threadpool
 from .core.config import settings
 from .core.localization import MESSAGES, ApiError, select_language
 from .db.connection import Db, connection_pool, initialize
+from .import_movies import DEFAULT_ARTIFACT
 from .routers import accounts, admin, assistant, auth, catalog, friends, notifications, profile, subscriptions, watch_rooms
+
+
+def load_recommender():
+    if not DEFAULT_ARTIFACT.is_file():
+        return None
+    try:
+        from .services.recommender import CineMatchV5
+
+        return CineMatchV5(DEFAULT_ARTIFACT)
+    except (CompressionError, EOFError, ImportError, KeyError, OSError, ValueError):
+        logging.getLogger(__name__).exception("Could not load the CineMatch V5 recommender")
+        return None
 
 
 @asynccontextmanager
@@ -21,6 +36,7 @@ async def lifespan(app: FastAPI):
     async with pool:
         await pool.wait(timeout=5)
         app.state.db_pool = pool
+        app.state.recommender = await run_in_threadpool(load_recommender)
         yield
 
 

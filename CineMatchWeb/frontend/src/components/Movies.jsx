@@ -34,7 +34,7 @@ function MovieMeta({ movie }) {
   const { t } = useTranslation()
   return (
     <small className={s.metadata}>
-      {movie.genre.name} · {movie.release_year}
+      {movie.genre.name}{movie.release_year != null && <> · {movie.release_year}</>}
       {movie.has_video === false && <> · {t('playback.noClips')}</>}
     </small>
   )
@@ -46,7 +46,7 @@ function PremiumLabel() {
 export function Save({ id }) {
   const { user } = useSession(),
     q = useLibrary('watchlist'),
-    write = useWrite('me/watchlist', 'me/profile-overview'),
+    write = useWrite('me/watchlist', 'me/profile-overview', 'me/recommendations'),
     { t } = useTranslation(),
     go = useNavigate(),
     loc = useLocation()

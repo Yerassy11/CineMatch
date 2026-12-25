@@ -23,6 +23,7 @@ function Video({ clip, start, retry, room }) {
   const ownVideoRef = useRef(null)
   const videoRef = room?.videoRef ?? ownVideoRef
   const interacted = useRef(false),
+    started = useRef(false),
     last = useRef(0),
     queue = useRef(Promise.resolve())
   const restoredConnection = useRef(null)
@@ -111,7 +112,7 @@ function Video({ clip, start, retry, room }) {
     if (room?.host && room.connected) room.send({ type: 'playback', position: video.currentTime, playing })
   }
 
-  function save(video, end = false) {
+  function save(video, end = false, event) {
     if (!user || !video.readyState) return
     last.current = Date.now()
     const position_seconds = position(
@@ -119,11 +120,17 @@ function Video({ clip, start, retry, room }) {
       clip.duration_seconds,
       end,
     )
+    const watched_ranges = []
+    for (let i = Math.max(0, video.played.length - 256); i < video.played.length; i++) {
+      const start = Math.ceil(video.played.start(i) * 1000)
+      const end = Math.min(clip.duration_seconds * 1000, Math.floor(video.played.end(i) * 1000))
+      if (start < end) watched_ranges.push([start, end])
+    }
     queue.current = queue.current
       .then(() =>
         call('me/progress/' + clip.id, {
           method: 'PUT',
-          body: { position_seconds },
+          body: { position_seconds, watched_ranges, event },
         }),
       )
       .then(() => {
@@ -133,6 +140,7 @@ function Video({ clip, start, retry, room }) {
           refetchType: 'none',
         })
         cache.invalidateQueries({ queryKey: ['me/profile-overview'], refetchType: 'none' })
+        cache.invalidateQueries({ queryKey: ['me/recommendations'] })
       })
       .catch(warn)
   }
@@ -212,7 +220,13 @@ function Video({ clip, start, retry, room }) {
               interacted.current = true
               last.current = Date.now()
             }}
-            onPlaying={({ currentTarget: video }) => publish(video, true)}
+            onPlaying={({ currentTarget: video }) => {
+              publish(video, true)
+              if (!started.current) {
+                started.current = true
+                save(video, false, 'watch_start')
+              }
+            }}
             onSeeking={() => { interacted.current = true }}
             onSeeked={({ currentTarget: video }) => publish(video, !video.paused && !video.ended)}
             onRateChange={({ currentTarget: video }) => {
@@ -227,7 +241,7 @@ function Video({ clip, start, retry, room }) {
               publish(video, false)
             }}
             onEnded={({ currentTarget: video }) => {
-              save(video, true)
+              save(video, true, 'watch_complete')
               publish(video, false)
             }}
           />

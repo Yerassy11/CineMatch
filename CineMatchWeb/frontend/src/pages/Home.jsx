@@ -3,7 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
-import { useData, useSession } from '../Session'
+import { useData, useLibrary, useSession } from '../Session'
 import { State } from '../components/Common'
 import { History, MovieCard, Save } from '../components/Movies'
 import { Button, IconButton } from '../components/ui/Controls'
@@ -195,6 +195,7 @@ function Shelf({ title, path, items }) {
 export default function Home() {
   const { t } = useTranslation()
   const { user } = useSession()
+  const recommendations = useLibrary('recommendations')
   const features = useFeatures()
   const movies = useData('movies', { kind: 'movie', limit: 24 })
   const series = useData('movies', { kind: 'series', limit: 12 })
@@ -211,6 +212,10 @@ export default function Home() {
         </State>
       </div>
       {user && <History partial />}
+      {!!recommendations.data?.movies.length && (
+        <Shelf title={recommendations.data.mode === 'popular' ? 'cinema.popular' : 'cinema.forYou'}
+          path="/movies" items={recommendations.data.movies} />
+      )}
       <State query={movies}>
         <Shelf title="cinema.selection" path="/movies" items={picks} />
         <Shelf

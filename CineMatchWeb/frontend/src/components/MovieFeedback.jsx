@@ -18,7 +18,7 @@ export default function MovieFeedback({ movieId }) {
   const [page, setPage] = useState(0)
   const limit = 20
   const comments = useData(commentsPath, { limit, offset: page * limit })
-  const write = useWrite(path)
+  const write = useWrite(path, 'me/recommendations')
 
   function save(event) {
     event.preventDefault()

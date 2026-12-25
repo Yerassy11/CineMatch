@@ -102,7 +102,7 @@ async def feedback_list(
     predicate = "feedback.rating IS NOT NULL" if section == "ratings" else "feedback.comment <> ''"
     cursor = await db.execute(
         f"""SELECT catalog.*, feedback.rating, feedback.comment FROM ({MOVIE_SELECT}) AS catalog
-        JOIN movie_feedback AS feedback ON feedback.movie_id = catalog.id
+        JOIN ratings AS feedback ON feedback.movie_id = catalog.id
         WHERE feedback.user_id = %s AND {predicate}
         ORDER BY feedback.updated_at DESC, catalog.id DESC LIMIT %s OFFSET %s""",
         (user["id"], limit, offset),
@@ -116,7 +116,7 @@ async def feedback_list(
 @router.get("/me/feedback/{movie_id}")
 async def my_feedback(movie_id: PathId, user: CurrentUser, db: Db) -> FeedbackInput:
     cursor = await db.execute(
-        "SELECT rating, comment FROM movie_feedback WHERE user_id = %s AND movie_id = %s",
+        "SELECT rating, comment FROM ratings WHERE user_id = %s AND movie_id = %s",
         (user["id"], movie_id),
     )
     row = await cursor.fetchone()
@@ -126,10 +126,10 @@ async def my_feedback(movie_id: PathId, user: CurrentUser, db: Db) -> FeedbackIn
 @router.put("/me/feedback/{movie_id}")
 async def save_feedback(movie_id: PathId, data: FeedbackInput, user: CurrentUser, db: Db) -> FeedbackInput:
     if data.rating is None and not data.comment:
-        await db.execute("DELETE FROM movie_feedback WHERE user_id = %s AND movie_id = %s", (user["id"], movie_id))
+        await db.execute("DELETE FROM ratings WHERE user_id = %s AND movie_id = %s", (user["id"], movie_id))
     else:
         cursor = await db.execute(
-            """INSERT INTO movie_feedback (user_id, movie_id, rating, comment)
+            """INSERT INTO ratings (user_id, movie_id, rating, comment)
             SELECT %s, id, %s, %s FROM movies WHERE id = %s
             ON CONFLICT (user_id, movie_id) DO UPDATE SET rating = EXCLUDED.rating,
                 comment = EXCLUDED.comment, updated_at = CURRENT_TIMESTAMP
@@ -147,7 +147,7 @@ async def movie_comments(movie_id: PathId, db: Db, limit: PageSize = 20, offset:
     cursor = await db.execute(
         """SELECT jsonb_build_object('id', users.id, 'display_name', users.display_name) AS author,
             feedback.comment, feedback.updated_at
-        FROM movie_feedback AS feedback JOIN users ON users.id = feedback.user_id
+        FROM ratings AS feedback JOIN users ON users.id = feedback.user_id
         WHERE feedback.movie_id = %s AND feedback.comment <> ''
         ORDER BY feedback.updated_at DESC, users.id DESC LIMIT %s OFFSET %s""",
         (movie_id, limit, offset),

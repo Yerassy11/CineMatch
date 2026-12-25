@@ -21,10 +21,13 @@ def localized(row: DictRow, field: str, lang: Language) -> str:
 
 
 def movie_summary(row: DictRow, lang: Language) -> MovieSummary:
+    poster_url = row["catalog_poster_url"]
+    if row["poster_filename"]:
+        poster_url = f"/api/v1/movies/{row['id']}/poster"
     return MovieSummary(
         has_video=row["has_video"],
         premium_only=row["premium_only"],
-        kind=row["kind"], poster_url=f"/api/v1/movies/{row['id']}/poster" if row["poster_filename"] else None,
+        kind=row["kind"], poster_url=poster_url,
         id=row["id"], title=localized(row, "title", lang), description=localized(row, "description", lang),
         release_year=row["release_year"],
         creator=row["creator"],

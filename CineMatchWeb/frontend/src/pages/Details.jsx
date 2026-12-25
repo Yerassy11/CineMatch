@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Clapperboard, Lock, Play } from 'lucide-react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useData } from '../Session'
+import { useData, useSession } from '../Session'
 import { clock } from '../api/utils'
 import { State } from '../components/Common'
 import MovieFeedback from '../components/MovieFeedback'
@@ -14,6 +14,13 @@ import s from './Details.module.css'
 
 function MovieDetails({ movie }) {
   const { t } = useTranslation()
+  const { user, call } = useSession()
+  const recorded = useRef(null)
+  useEffect(() => {
+    if (!user || recorded.current === user.id) return
+    recorded.current = user.id
+    call('me/movie-clicks/' + movie.id, { method: 'POST' }).catch(() => {})
+  }, [user, call, movie.id])
   const [params, setParams] = useSearchParams()
   const { hash } = useLocation()
   const videoSection = useRef(null)
